@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Casino Royale d'Élite — Blackjack &amp; Poker (Codice Corretto)</title>
+  <style>
+    :root {
+      --bg: #0b120f;
+      --panel: #121e19;
+      --border: #21362d;
+      --accent: #e5a93c;
+      --text: #f5f7f6;
+      --muted: #8fa39a;
+      --code-bg: #070d0b;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    h1, h2, h3 {
+      color: var(--accent);
+      margin-top: 0;
+    }
+    section {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    pre {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      margin: 12px 0 0;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9rem;
+      color: #f5f7f6;
+    }
+    .fix-note {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Casino Royale d'Élite — Codice &amp; Configurazione</h1>
+
+    <section>
+      <h2>1. Installazione pacchetti frontend</h2>
+      <p class="fix-note">Comando shell per installare Clerk React e Clerk UI.</p>
+      <pre><code>$ cd /app/frontend &amp;&amp; yarn add @clerk/react@6.17.0 @clerk/ui@1.38.1 2&gt;&amp;1 | tail -3</code></pre>
+    </section>
+
+    <section>
+      <h2>2. /app/design_guidelines.json</h2>
+      <pre><code>{
+  "theme": "dark",
+  "project_name": "Casino Royale d'Élite - Blackjack &amp; Poker",
+  "locale": "it-IT",
+  "typography": {
+    "font_family_heading": "Outfit, sans-serif",
+    "font_family_body": "DM Sans, sans-serif",
+    "font_family_mono": "JetBrains Mono, monospace",
+    "fontsource_imports": [
+      "@fontsource-variable/outfit",
+      "@fontsource-variable/dm-sans",
+      "@fontsource-variable/jetbrains-mono"
+    ],
+    "scale_px": {
+      "display": 56,
+      "h1": 44,
+      "h2": 32,
+      "h3": 22,
+      "body": 16,
+      "caption": 14
+    },
+    "rules": {
+      "headings": "Outfit Variable, font-bold or font-extrabold with tracking-tight. Rich gold or pure white color.",
+      "body": "DM Sans Variable, font-normal or font-medium with leading-relaxed. Never generic Inter.",
+      "numbers_and_chips": "JetBrains Mono Variable for virtual chips, timer, odds calculations, and betting values."
+    }
+  },
+  "colors": {
+    "accent": "#E5A93C",
+    "on_accent": "#0A0F0D",
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#0B120F",
+        "on_bg": "#F5F7F6",
+        "on_bg_muted": "#8FA39A",
+        "roles": {
+          "link": "#F3BA4E",
+          "error": "#FF5555",
+          "success": "#34D399",
+          "warning": "#FBBF24"
+        }
+      },
+      {
+        "name": "panel",
+        "kind": "solid",
+        "bg": "#121E19",
+        "on_bg": "#F5F7F6",
+        "on_bg_muted": "#96ABA2",
+        "roles": {
+          "border": "#21362D",
+          "gold_trim": "#E5A93C",
+          "highlight": "#1D322A"
+        }
+      },
+      {
+        "name": "felt_table",
+        "kind": "gradient",
+        "contrast_against": "#103124",
+        "guarantee": "Radial felt texture from #184734 (center) to #0A2017 (edges) with 1px gold border",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#A7D7C5",
+        "roles": {
+          "badge_dealer": "#E5A93C",
+          "pot_badge": "#FFDF00",
+          "hint_banner": "#10B981"
+        }
+      },
+      {
+        "name": "card_surface",
+        "kind": "solid",
+        "bg": "#FCFDFD",
+        "on_bg": "#111827",
+        "on_bg_muted": "#4B5563",
+        "roles": {
+          "hearts_diamonds": "#DC2626",
+          "spades_clubs": "#111827",
+          "gold_crown": "#D97706"
+        }
+      },
+      {
+        "name": "card_back",
+        "kind": "gradient",
+        "contrast_against": "#1E3A5F",
+        "guarantee": "Geometric ornate royal pattern #831843 to #1E3A5F with gold foil perimeter",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#FDE68A"
+      },
+      {
+        "name": "chip_10",
+        "kind": "solid",
+        "bg": "#1E40AF",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#DBEAFE"
+      },
+      {
+        "name": "chip_50",
+        "kind": "solid",
+        "bg": "#DC2626",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#FEE2E2"
+      },
+      {
+        "name": "chip_100",
+        "kind": "solid",
+        "bg": "#059669",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#D1FAE5"
+      },
+      {
+        "name": "chip_500",
+        "kind": "solid",
+        "bg": "#7C3AED",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#EDE9FE"
+      },
+      {
+        "name": "chip_1000",
+        "kind": "solid",
+        "bg": "#D97706",
+        "on_bg": "#000000",
+        "on_bg_muted": "#451A03"
+      },
+      {
+        "name": "modal_overlay",
+        "kind": "glass",
+        "contrast_against": "#070D0B",
+        "guarantee": "backdrop-blur-xl bg-black/80 border border-[#E5A93C]/30",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#CBD5E1"
+      }
+    ]
+  },
+  "entry_surfaces": {
+    "/": "Hero asimmetrico elegante con roulette e carte 3D/animazioni, selettore giochi (Blackjack, Texas Hold'em, Video Poker), quick-play per utenti ospiti e CTA per login Google Clerk",
+    "/game/blackjack": "Tavolo da gioco a semicerchio in feltro verde smeraldo scuro, postazione banco in alto, postazione giocatore in basso, pannello fiches e scommesse, box suggerimenti strategici e tutorial",
+    "/game/texas-holdem": "Tavolo ovale da poker a 4 giocatori (Tu + 3 bot AI con avatar, status e indicatori di stile), piatto centrale con carte comunitarie Flop/Turn/River, comandi Raise/Call/Fold e misuratore odds",
+    "/game/video-poker": "Cabinet arcade stile Jacks or Better lussuoso con tabella vincite luminosa in alto (Royal Flush fino a Coppia di Jack), 5 carte grandi selezionabili 'TIENI', tasto Distribuisci/Cambia",
+    "/stats": "Dashboard analitica con statistiche dettagliate (mani giocate, ROI fiches, tasso di vittoria per difficoltà, grafici con recharts, cronologia ultime mani)",
+    "/login": "Schermata di autenticazione brandizzata Clerk con estetica casino VIP, sfondo vellutato scuro e chip d'oro"
+  },
+  "image_urls": {
+    "hero_poker_felt": {
+      "url": "https://images.unsplash.com/photo-1788120680474-2c1257d5f180?crop=entropy&amp;cs=srgb&amp;fm=jpg&amp;ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHwxfHxsdXh1cnklMjBjYXNpbm8lMjBwb2tlciUyMHRhYmxlfGVufDB8fHx8MTc5NjgyODkxNnww&amp;ixlib=rb-4.1.0&amp;q=85",
+      "category": "hero_background",
+      "description": "Gold playing cards and poker chips on dark luxury felt - used in Hero / Landing and game selector"
+    },
+    "casino_chips_action": {
+      "url": "https://images.unsplash.com/photo-1626775238053-4315516eedc9?crop=entropy&amp;cs=srgb&amp;fm=jpg&amp;ixid=M3w4NjAzNzl8MHwxfHNlYXJjaHwxfHxwbGF5aW5nJTIwY2FyZHMlMjBjaGlwcyUyMGNhc2lub3xlbnwwfHx8fDE3OTY4Mjg5MTZ8MA&amp;ixlib=rb-4.1.0&amp;q=85",
+      "category": "game_card_banner",
+      "description": "Hand holding playing cards beside stacks of poker chips on a classic table - used for game cards in lobby"
+    },
+    "poker_table_room": {
+      "url": "https://images.unsplash.com/photo-1547602543-6a94cd3eb7e8?crop=entropy&amp;cs=srgb&amp;fm=jpg&amp;ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHw0fHxsdXh1cnklMjBjYXNpbm8lMjBwb2tlciUyMHRhYmxlfGVufDB8fHx8MTc5NjgyODkxNnww&amp;ixlib=rb-4.1.0&amp;q=85",
+      "category": "vip_lounge",
+      "description": "Tiffany pendant lamp near poker table - used for VIP Club / Tutorial modal background"
+    }
+  },
+  "layout_and_grids": {
+    "lobby_grid": "Base grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 for the 3 main games, with prominent status badges and difficulty indicators.",
+    "table_viewports": {
+      "blackjack": "Arc layout with dealer shoe &amp; hand on top, felt center with insurance/double triggers, player active hand with real-time score total and bust alerts, bottom floating chip tray with stack denominations (10, 50, 100, 500, 1000).",
+      "texas_holdem": "Elliptical table with 4 player nodes: Dealer/Bot 1 (Top Left), Bot 2 (Top Right), Bot 3 (Right), Player (Bottom Center). Center pot with chip pile and 5 community card placeholders.",
+      "video_poker": "Top-to-bottom layout: Paytable payout matrix with highlighted active multiplier column based on bet level (1 to 5 coins), 5-card horizontal rack with 'TIENI' / 'HOLD' toggles, control bar with Bet One, Max Bet, Deal/Draw."
+    }
+  },
+  "motion_and_interactions": {
+    "card_deal_animation": "Using motion/react with spring physics (stiffness: 300, damping: 25). Cards slide in from dealer shoe position (top-right) with 3D rotation flip (rotateY 0 to 180deg).",
+    "chip_placement": "Chips animate from player tray to bet circle with a subtle bounce and scale pulse.",
+    "win_celebration": "Gold particle confetti and glowing aura pulse on winner's avatar or winning hand box.",
+    "hint_ai_glow": "When difficulty is 'Facile', suggested buttons (e.g. 'Stai' or 'Carta') have a subtle golden breathing glow with a tooltip explaining basic strategy (e.g. 'Il banco mostra 6: probabilità di sballo alta')."
+  },
+  "game_difficulty_system": {
+    "levels": [
+      {
+        "id": "facile",
+        "label": "Facile (Principiante)",
+        "badge_color": "bg-emerald-500/20 text-emerald-400 border-emerald-500/40",
+        "description": "Suggerimenti in tempo reale (Basic Strategy / Hand Rank Odds), bot con gioco passivo e prevedibile, dealer più permissivo."
+      },
+      {
+        "id": "medio",
+        "label": "Medio (Standard)",
+        "badge_color": "bg-amber-500/20 text-amber-400 border-amber-500/40",
+        "description": "Nessun suggerimento automatico, bot con strategia bilanciata (rilanci moderati, bluff occasionali), regole standard da casinò."
+      },
+      {
+        "id": "difficile",
+        "label": "Difficile (Pro VIP)",
+        "badge_color": "bg-rose-500/20 text-rose-400 border-rose-500/40",
+        "description": "Bot AI aggressivi con calcolo pot-odds, bluff frequenti, timer di decisione rapido (15s), nessuna assistenza visiva."
+      }
+    ]
+  },
+  "tutorial_system": {
+    "first_session_modal": "Pop-up modale all'avvio con messaggio amichevole: 'Benvenuto al Casino d'Élite! Vuoi fare un rapido tour guidato delle regole e delle funzionalità? (Facoltativo, puoi saltarlo in qualsiasi momento)'.",
+    "game_tutorials": {
+      "blackjack": [
+        {"step": 1, "title": "Obiettivo del Blackjack", "text": "Batti il banco ottenendo un punteggio più vicino a 21 senza sballare (superare 21)."},
+        {"step": 2, "title": "Valore delle Carte", "text": "Le figure (J, Q, K) valgono 10, l'Asso vale 1 o 11, le altre carte il loro valore nominale."},
+        {"step": 3, "title": "Azioni Principali", "text": "Carta (Hit) per ricevere un'altra carta, Stai (Stand) per fermarti, Raddoppia (Double) per raddoppiare la puntata con 1 sola carta extra."},
+        {"step": 4, "title": "Modalità Assistita", "text": "Con difficoltà 'Facile', il sistema ti suggerirà la mossa statisticamente ottimale!"}
+      ],
+      "texas_holdem": [
+        {"step": 1, "title": "Regole Texas Hold'em", "text": "Ricevi 2 carte personali coperte. Combinale con le 5 carte comunitarie per creare la migliore combinazione a 5 carte."},
+        {"step": 2, "title": "Fasi di Gioco", "text": "Pre-Flop (puntate iniziali) -&gt; Flop (3 carte comuni) -&gt; Turn (4ª carta) -&gt; River (5ª carta) -&gt; Showdown."},
+        {"step": 3, "title": "Puntate e Azioni", "text": "Passa (Fold), Fai Check (Parola), Chiama (Call) o Rilancia (Raise) in base alla forza della tua mano."},
+        {"step": 4, "title": "Gerarchia delle Mani", "text": "Dalla Carta Alta alla Scala Reale: consulta in ogni momento il cheat-sheet integrato sul tavolo!"}
+      ],
+      "video_poker": [
+        {"step": 1, "title": "Jacks or Better", "text": "Ricevi 5 carte. Scegli quali tenere (HOLD) e quali cambiare per ottenere una combinazione vincente."},
+        {"step": 2, "title": "Vincita Minima", "text": "Per vincere fiches serve almeno una coppia di Jack o superiore (Coppia di Jack, Regine, Re o Assi)."},
+        {"step": 3, "title": "Tabella Vincite", "text": "Giocare il 'Bet Max' (5 monete) offre il moltiplicatore massimo per la Scala Reale (Royal Flush 800:1)!"}
+      ]
+    }
+  },
+  "component_hierarchy": {
+    "shell": {
+      "Header": "src/components/Header.tsx - Logo VIP, selettore fiches virtuali con pulsante 'Ricarica Gratis (+1000 fiches)', stats pill, selettore lingua/difficoltà rapido e avatar utente/Clerk Google sign in.",
+      "Footer": "src/components/Footer.tsx - Copyright, disclaimer gioco responsabile virtuale (Nessun denaro reale coinvolto), link alle regole e crediti.",
+      "Navigation": "Tabs veloci per Lobby, Blackjack, Texas Hold'em, Video Poker, Statistiche, Regole &amp; Tutorial."
+    },
+    "games": {
+      "BlackjackTable": "src/components/blackjack/BlackjackTable.tsx",
+      "TexasHoldemTable": "src/components/poker/TexasHoldemTable.tsx",
+      "VideoPokerCabinet": "src/components/videopoker/VideoPokerCabinet.tsx",
+      "PlayingCard": "src/components/ui/PlayingCard.tsx - Render carte SVG/CSS animate con semi nitidi, valori, retro decorato e flip 3D.",
+      "ChipSelector": "src/components/ui/ChipSelector.tsx - Selector 3D di fiches casino (10, 50, 100, 500, 1000) con audio/feedback visivo.",
+      "HintAdvisor": "src/components/ui/HintAdvisor.tsx - Box con consigli in tempo reale per la modalità facile.",
+      "InteractiveTutorialModal": "src/components/ui/InteractiveTutorialModal.tsx - Modal step-by-step skippabile salvato in local storage / sessione."
+    },
+    "stats": {
+      "StatsDashboard": "src/pages/Stats.tsx - Grafici recharts (vittorie/sconfitte, andamento saldo fiches nel tempo, mani giocate per gioco e livello di difficoltà), badge sbloccati (es. 'Re del Blackjack', 'Mano da Maestro')."
+    }
+  },
+  "data_testid_requirements": {
+    "header_balance": "data-testid='user-chip-balance'",
+    "refill_button": "data-testid='refill-chips-button'",
+    "difficulty_select": "data-testid='difficulty-selector'",
+    "game_card_blackjack": "data-testid='play-blackjack-card'",
+    "game_card_poker": "data-testid='play-poker-card'",
+    "game_card_videopoker": "data-testid='play-videopoker-card'",
+    "bj_hit_btn": "data-testid='blackjack-hit-button'",
+    "bj_stand_btn": "data-testid='blackjack-stand-button'",
+    "bj_double_btn": "data-testid='blackjack-double-button'",
+    "bj_deal_btn": "data-testid='blackjack-deal-button'",
+    "poker_fold_btn": "data-testid='poker-fold-button'",
+    "poker_call_btn": "data-testid='poker-call-button'",
+    "poker_raise_btn": "data-testid='poker-raise-button'",
+    "poker_check_btn": "data-testid='poker-check-button'",
+    "vp_deal_draw_btn": "data-testid='videopoker-deal-draw-button'",
+    "vp_card_hold_0": "data-testid='videopoker-card-hold-0'",
+    "vp_card_hold_1": "data-testid='videopoker-card-hold-1'",
+    "vp_card_hold_2": "data-testid='videopoker-card-hold-2'",
+    "vp_card_hold_3": "data-testid='videopoker-card-hold-3'",
+    "vp_card_hold_4": "data-testid='videopoker-card-hold-4'",
+    "tutorial_modal": "data-testid='tutorial-modal'",
+    "tutorial_skip_btn": "data-testid='tutorial-skip-button'",
+    "tutorial_next_btn": "data-testid='tutorial-next-button'",
+    "stats_reset_btn": "data-testid='stats-reset-button'"
+  },
+  "instructions_to_main_agent": [
+    "1. Imposta la lingua di default su Italiano (it-IT) con terminologia casinò autentica: Banco, Giocatore, Fiches, Mano, Piatto, Rilancio, Parola/Check, Lascia/Fold, Vedi/Call, Scala Reale, Colore, Full, Poker, Scala, Tris, Doppia Coppia, Coppia.",
+    "2. Implementa tutti e 3 i giochi completi e giocabili: Blackjack (con regole dealer stand on 17, raddoppio, split opzionale, blackjack 3:2), Texas Hold'em (4 giocatori totali: giocatore umano + 3 bot AI intelligenti con round preflop, flop, turn, river, calcolo combinazione 7 carte) e Video Poker Jacks or Better (con selezione carte 'TIENI' e tabella vincite classica moltiplicata x1 a x5).",
+    "3. Sistema di chip virtuali: Saldo iniziale di 1.000 fiches (salvato in MongoDB / backend con fallback localStorage e sessione). Pulsante 'Ricarica +1000' sempre accessibile e gratuito se le fiches scendono sotto 50 o su richiesta.",
+    "4. Sistema di difficoltà: Selettore globale o per partita (Facile, Medio, Difficile). In modalità Facile, mostra il componente HintAdvisor con suggerimenti di strategia fondamentale.",
+    "5. Tutorial facoltativo al primo avvio: modal con step illustrati, skippabile e riapribile in ogni momento tramite tasto 'Tutorial / Regole' in alto a destra.",
+    "6. Integrazione Clerk Google Sign-in: usa la libreria preposta o componenti di auth puliti, permettendo sia di giocare come Ospite ('Gioca come Ospite') che di salvare i record con Google.",
+    "7. Usa grafica di altissimo livello 'moderno ed elegante' con feltro verde scuro #0B120F / #184734, accenti oro #E5A93C, animazioni fluide con motion/react e suoni/feedback visivi accattivanti (chip clink e card deal simulati con animazioni).",
+    "8. Non usare MAI colori trasparenti senza sfondo su header, menu o modal. Mantieni contrasti conformi a WCAG AA / APCA."
+  ]
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>3. Configurazione Clerk</h2>
+      <pre><code>{"application_id":"app_3NF3PjpyAvllsKGEJyge2oPex9F","configured":true,"publishable_key":"pk_test_Y29vbC1hbnRlYXRlci01NzE2LmNsZXJrLmFjY291bnRzLmRldiQ"}</code></pre>
+      <pre><code>[Process 3716: exited] (exit code: 0) [next_offset=65] ├─ toggle-selection@1.0.6 └─ yaml@1.10.3 Done in 61.49s.</code></pre>
+    </section>
+
+    <section>
+      <h2>4. /app/frontend/src/lib/api.ts</h2>
+      <p class="fix-note">Corretti i template literal in <code>ApiError</code> (<code>`request failed with ${status}`</code>) e in <code>request</code> (<code>`${BASE}${path}`</code>).</p>
+      <pre><code>// Typed fetch layer over the FastAPI backend. Base is the relative "/api" prefix so the
+// same code works in dev (Vite proxies /api -&gt; :8001) and behind a single origin in prod.
+const BASE = "/api";
+
+// Fields are declared, not constructor parameter properties: tsconfig sets
+// erasableSyntaxOnly, which rejects constructor(readonly status: number).
+export class ApiError extends Error {
+  status: number;
+  body: unknown;
+
+  constructor(status: number, body: unknown) {
+    super(`request failed with ${status}`);
+    this.name = "ApiError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
+type JsonBody = unknown;
+
+async function request&lt;T&gt;(method: string, path: string, body?: JsonBody): Promise&lt;T&gt; {
+  // Auth rides the httpOnly session cookie automatically — never add auth headers here.
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  // FastAPI reports request-validation failures as 422 with a {detail: [...]} body.
+  if (!res.ok) {
+    const errBody = await res.json().catch(() =&gt; null);
+    throw new ApiError(res.status, errBody);
+  }
+
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+// The response type is yours to declare: nothing infers across the Python boundary, so a
+// TS interface here mirrors the endpoint's Pydantic model by hand — keep the two in sync.
+export const apiGet = &lt;T&gt;(path: string) =&gt; request&lt;T&gt;("GET", path);
+export const apiPost = &lt;T&gt;(path: string, body?: JsonBody) =&gt; request&lt;T&gt;("POST", path, body ?? null);
+export const apiPut = &lt;T&gt;(path: string, body?: JsonBody) =&gt; request&lt;T&gt;("PUT", path, body ?? null);
+export const apiPatch = &lt;T&gt;(path: string, body?: JsonBody) =&gt; request&lt;T&gt;("PATCH", path, body ?? null);
+export const apiDelete = &lt;T&gt;(path: string) =&gt; request&lt;T&gt;("DELETE", path);</code></pre>
+    </section>
+
+    <section>
+      <h2>5. /app/frontend/src/index.css</h2>
+      <pre><code>@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&amp;:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}</code></pre>
+    </section>
+
+    <section>
+      <h2>6. /app/frontend/index.html</h2>
+      <p class="fix-note">Aggiornati attributo <code>lang="it"</code>, classe <code>dark</code> e titolo pagina.</p>
+      <pre><code>&lt;!doctype html&gt;
+&lt;html lang="it" class="dark"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8" /&gt;
+    &lt;link rel="icon" type="image/svg+xml" href="/favicon.svg" /&gt;
+    &lt;link rel="icon" href="/favicon.ico" sizes="any" /&gt;
+    &lt;link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" /&gt;
+    &lt;link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" /&gt;
+    &lt;link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" /&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
+    &lt;title&gt;Casino Royale d'Élite - Blackjack &amp; Poker&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;div id="root"&gt;&lt;/div&gt;
+    &lt;script type="module" src="/src/main.tsx"&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </section>
+
+    <section>
+      <h2>7. /app/backend/lib/db.py</h2>
+      <p class="fix-note">Corretti <code>Path(__file__)</code> e <code>logging.getLogger(__name__)</code>.</p>
+      <pre><code>"""Shared Mongo handle — import client/db from here (server.py, routers, seed.py)."""
+
+import logging
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import ASCENDING, DESCENDING, IndexModel
+
+load_dotenv(Path(__file__).parent.parent / ".env")
+
+mongo_url = os.environ["MONGO_URL"]
+client = AsyncIOMotorClient(mongo_url)
+db = client[os.environ["DB_NAME"]]
+
+logger = logging.getLogger(__name__)
+
+# One entry per collection: every field a route filters, sorts, or dedupes on. Applied by ensure_indexes() at startup.
+INDEXES: dict[str, list[IndexModel]] = {
+    "status_checks": [IndexModel([("timestamp", DESCENDING)], name="timestamp_desc")],
+}
+
+
+async def ensure_indexes() -&gt; None:
+    for collection, models in INDEXES.items():
+        for model in models:  # one at a time so a bad spec skips only itself
+            try:
+                await db[collection].create_indexes([model])
+            except Exception as exc:  # never block boot on an index; the log line names what to fix
+                logger.error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)</code></pre>
+    </section>
+
+    <section>
+      <h2>8. Backend — Modelli, Router e Clerk Auth (Python)</h2>
+      <pre><code># models/game.py
+import uuid
+from datetime import datetime, timezone
+from typing import List, Literal, Optional
+
+from pydantic import BaseModel, Field
+
+Difficulty = Literal["facile", "medio", "difficile"]
+GameId = Literal["blackjack", "holdem", "videopoker"]
+Outcome = Literal["win", "loss", "push"]
+
+STARTING_BALANCE = 1000
+REFILL_AMOUNT = 1000
+
+
+def utcnow() -&gt; datetime:
+    return datetime.now(timezone.utc)
+
+
+class Profile(BaseModel):
+    user_id: str
+    balance: int = STARTING_BALANCE
+    difficulty: Difficulty = "facile"
+    tutorial_seen: bool = False
+    refills: int = 0
+
+
+class ProfileUpdate(BaseModel):
+    difficulty: Optional[Difficulty] = None
+    tutorial_seen: Optional[bool] = None
+
+
+class RoundCreate(BaseModel):
+    game: GameId
+    difficulty: Difficulty
+    wagered: int = Field(gt=0, le=1_000_000)
+    payout: int = Field(ge=0, le=10_000_000)
+    outcome: Outcome
+    detail: str = Field(default="", max_length=80)
+
+
+class Round(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    game: GameId
+    difficulty: Difficulty
+    wagered: int
+    payout: int
+    net: int
+    outcome: Outcome
+    detail: str
+    balance_after: int
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class RoundResult(BaseModel):
+    round: Round
+    profile: Profile
+
+
+class GameStats(BaseModel):
+    game: GameId
+    hands: int = 0
+    wins: int = 0
+    losses: int = 0
+    pushes: int = 0
+    net: int = 0
+    wagered: int = 0
+
+
+class DifficultyStats(BaseModel):
+    difficulty: Difficulty
+    hands: int = 0
+    wins: int = 0
+
+
+class StatsResponse(BaseModel):
+    balance: int
+    refills: int
+    total_hands: int
+    by_game: List[GameStats]
+    by_difficulty: List[DifficultyStats]
+    recent: List[Round]</code></pre>
+
+      <pre><code># routers/game.py
+from datetime import timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from pymongo import ReturnDocument
+
+from clerk_auth import require_user
+from lib.db import db
+from models.game import (
+    REFILL_AMOUNT,
+    STARTING_BALANCE,
+    DifficultyStats,
+    GameStats,
+    Profile,
+    ProfileUpdate,
+    Round,
+    RoundCreate,
+    RoundResult,
+    StatsResponse,
+)
+
+router = APIRouter()
+
+GAMES = ["blackjack", "holdem", "videopoker"]
+LEVELS = ["facile", "medio", "difficile"]
+
+
+async def get_profile(user_id: str) -&gt; Profile:
+    doc = await db.profiles.find_one_and_update(
+        {"user_id": user_id},
+        {"$setOnInsert": Profile(user_id=user_id).model_dump()},
+        upsert=True,
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+    )
+    return Profile(**doc)
+
+
+def _round(doc: dict) -&gt; Round:
+    if doc["created_at"].tzinfo is None:
+        doc["created_at"] = doc["created_at"].replace(tzinfo=timezone.utc)
+    return Round(**doc)
+
+
+@router.get("/me", response_model=Profile)
+async def me(user: dict = Depends(require_user)):
+    return await get_profile(user["user_id"])
+
+
+@router.patch("/me", response_model=Profile)
+async def update_me(body: ProfileUpdate, user: dict = Depends(require_user)):
+    await get_profile(user["user_id"])
+    changes = body.model_dump(exclude_none=True)
+    if changes:
+        await db.profiles.update_one({"user_id": user["user_id"]}, {"$set": changes})
+    return await get_profile(user["user_id"])
+
+
+@router.post("/chips/refill", response_model=Profile)
+async def refill(user: dict = Depends(require_user)):
+    await get_profile(user["user_id"])
+    doc = await db.profiles.find_one_and_update(
+        {"user_id": user["user_id"]},
+        {"$inc": {"balance": REFILL_AMOUNT, "refills": 1}},
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+    )
+    return Profile(**doc)
+
+
+@router.post("/rounds", response_model=RoundResult)
+async def record_round(body: RoundCreate, user: dict = Depends(require_user)):
+    uid = user["user_id"]
+    await get_profile(uid)
+    net = body.payout - body.wagered
+    doc = await db.profiles.find_one_and_update(
+        {"user_id": uid, "balance": {"$gte": body.wagered}},
+        {"$inc": {"balance": net}},
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+    )
+    if doc is None:
+        raise HTTPException(status_code=400, detail="Fiches insufficienti")
+    profile = Profile(**doc)
+    rnd = Round(user_id=uid, net=net, balance_after=profile.balance, **body.model_dump())
+    await db.rounds.insert_one(rnd.model_dump())
+    return RoundResult(round=rnd, profile=profile)
+
+
+@router.get("/stats", response_model=StatsResponse)
+async def stats(user: dict = Depends(require_user)):
+    uid = user["user_id"]
+    profile = await get_profile(uid)
+    by_game = {g: GameStats(game=g) for g in GAMES}
+    by_level = {d: DifficultyStats(difficulty=d) for d in LEVELS}
+    pipeline = [
+        {"$match": {"user_id": uid}},
+        {"$group": {
+            "_id": {"game": "$game", "difficulty": "$difficulty", "outcome": "$outcome"},
+            "count": {"$sum": 1},
+            "net": {"$sum": "$net"},
+            "wagered": {"$sum": "$wagered"},
+        }},
+    ]
+    total = 0
+    async for row in db.rounds.aggregate
