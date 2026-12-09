@@ -1,0 +1,1229 @@
+// ==========================================
+// 1. BACKEND: /app/backend/models/game.py
+// ==========================================
+import uuid
+from datetime import datetime, timezone
+from typing import List, Literal, Optional
+
+from pydantic import BaseModel, Field
+
+Difficulty = Literal["facile", "medio", "difficile"]
+GameId = Literal["blackjack", "holdem", "videopoker"]
+Outcome = Literal["win", "loss", "push"]
+
+STARTING_BALANCE = 1000
+REFILL_AMOUNT = 1000
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Profile(BaseModel):
+    user_id: str
+    balance: int = STARTING_BALANCE
+    difficulty: Difficulty = "facile"
+    tutorial_seen: bool = False
+    refills: int = 0
+
+
+class ProfileUpdate(BaseModel):
+    difficulty: Optional[Difficulty] = None
+    tutorial_seen: Optional[bool] = None
+
+
+class RoundCreate(BaseModel):
+    game: GameId
+    difficulty: Difficulty
+    wagered: int = Field(gt=0, le=1_000_000)
+    payout: int = Field(ge=0, le=10_000_000)
+    outcome: Outcome
+    detail: str = Field(default="", max_length=80)
+
+
+class Round(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    game: GameId
+    difficulty: Difficulty
+    wagered: int
+    payout: int
+    net: int
+    outcome: Outcome
+    detail: str
+    balance_after: int
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class RoundResult(BaseModel):
+    round: Round
+    profile: Profile
+
+
+class GameStats(BaseModel):
+    game: GameId
+    hands: int = 0
+    wins: int = 0
+    losses: int = 0
+    pushes: int = 0
+    net: int = 0
+    wagered: int = 0
+
+
+class DifficultyStats(BaseModel):
+    difficulty: Difficulty
+    hands: int = 0
+    wins: int = 0
+
+
+class StatsResponse(BaseModel):
+    balance: int
+    refills: int
+    total_hands: int
+    by_game: List[GameStats]
+    by_difficulty: List[DifficultyStats]
+    recent: List[Round]
+
+
+// ==========================================
+// 2. BACKEND: /app/backend/routers/game.py
+// ==========================================
+from datetime import timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from pymongo import ReturnDocument
+
+from clerk_auth import require_user
+from lib.db import db
+from models.game import (
+    REFILL_AMOUNT, STARTING_BALANCE, DifficultyStats, GameStats, Profile, ProfileUpdate,
+    Round, RoundCreate, RoundResult, StatsResponse,
+)
+
+router = APIRouter()
+
+GAMES = ["blackjack", "holdem", "videopoker"]
+LEVELS = ["facile", "medio", "difficile"]
+
+
+async def get_profile(user_id: str) -> Profile:
+    doc = await db.profiles.find_one_and_update(
+        {"user_id": user_id},
+        {"$setOnInsert": Profile(user_id=user_id).model_dump()},
+        upsert=True,
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+    )
+    return Profile(**doc)
+
+
+def _round(doc: dict) -> Round:
+    if doc["created_at"].tzinfo is None:
+        doc["created_at"] = doc["created_at"].replace(tzinfo=timezone.utc)
+    return Round(**doc)
+
+
+@router.get("/me", response_model=Profile)
+async def me(user: dict = Depends(require_user)):
+    return await get_profile(user["user_id"])
+
+
+@router.patch("/me", response_model=Profile)
+async def update_me(body: ProfileUpdate, user: dict = Depends(require_user)):
+    await get_profile(user["user_id"])
+    changes = body.model_dump(exclude_none=True)
+    if changes:
+        await db.profiles.update_one({"user_id": user["user_id"]}, {"$set": changes})
+    return await get_profile(user["user_id"])
+
+
+@router.post("/chips/refill", response_model=Profile)
+async def refill(user: dict = Depends(require_user)):
+    await get_profile(user["user_id"])
+    doc = await db.profiles.find_one_and_update(
+        {"user_id": user["user_id"]},
+        {"$inc": {"balance": REFILL_AMOUNT, "refills": 1}},
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+    )
+    return Profile(**doc)
+
+
+@router.post("/rounds", response_model=RoundResult)
+async def record_round(body: RoundCreate, user: dict = Depends(require_user)):
+    uid = user["user_id"]
+    await get_profile(uid)
+    net = body.payout - body.wagered
+    doc = await db.profiles.find_one_and_update(
+        {"user_id": uid, "balance": {"$gte": body.wagered}},
+        {"$inc": {"balance": net}},
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
+    )
+    if doc is None:
+        raise HTTPException(status_code=400, detail="Fiches insufficienti")
+    profile = Profile(**doc)
+    rnd = Round(user_id=uid, net=net, balance_after=profile.balance, **body.model_dump())
+    await db.rounds.insert_one(rnd.model_dump())
+    return RoundResult(round=rnd, profile=profile)
+
+
+@router.get("/stats", response_model=StatsResponse)
+async def stats(user: dict = Depends(require_user)):
+    uid = user["user_id"]
+    profile = await get_profile(uid)
+    by_game = {g: GameStats(game=g) for g in GAMES}
+    by_level = {d: DifficultyStats(difficulty=d) for d in LEVELS}
+    pipeline = [
+        {"$match": {"user_id": uid}},
+        {"$group": {
+            "_id": {"game": "game","difficulty":"difficulty", "outcome": "$outcome"},
+            "count": {"$sum": 1}, "net": {"$sum": "$net"}, "wagered": {"$sum": "$wagered"},
+        }},
+    ]
+    total = 0
+    async for row in db.rounds.aggregate(pipeline):
+        key, n = row["_id"], row["count"]
+        total += n
+        g = by_game[key["game"]]
+        g.hands += n
+        g.net += row["net"]
+        g.wagered += row["wagered"]
+        if key["outcome"] == "win":
+            g.wins += n
+        elif key["outcome"] == "loss":
+            g.losses += n
+        else:
+            g.pushes += n
+        lv = by_level[key["difficulty"]]
+        lv.hands += n
+        if key["outcome"] == "win":
+            lv.wins += n
+    recent_docs = await db.rounds.find({"user_id": uid}, {"_id": 0}).sort("created_at", -1).to_list(40)
+    return StatsResponse(
+        balance=profile.balance,
+        refills=profile.refills,
+        total_hands=total,
+        by_game=list(by_game.values()),
+        by_difficulty=list(by_level.values()),
+        recent=[_round(d) for d in recent_docs],
+    )
+
+
+@router.post("/stats/reset", response_model=Profile)
+async def reset_stats(user: dict = Depends(require_user)):
+    uid = user["user_id"]
+    await db.rounds.delete_many({"user_id": uid})
+    await get_profile(uid)
+    await db.profiles.update_one({"user_id": uid}, {"$set": {"balance": STARTING_BALANCE, "refills": 0}})
+    return await get_profile(uid)
+
+
+// ==========================================
+// 3. BACKEND: /app/backend/clerk_auth.py
+// ==========================================
+import os
+from functools import lru_cache
+
+import jwt
+import requests
+from fastapi import APIRouter, HTTPException, Request, Response
+from requests.adapters import HTTPAdapter
+from starlette.concurrency import run_in_threadpool
+from urllib3.util.retry import Retry
+
+CLERK_FRONTEND_API = "https://frontend-api.clerk.dev"
+CLERK_BACKEND_API = "https://api.clerk.com/v1"
+PROXY_PATH = "/api/__clerk"
+
+_HOP_HEADERS = {
+    "host", "connection", "keep-alive", "content-length", "transfer-encoding",
+    "te", "trailer", "upgrade", "proxy-authorization", "proxy-authenticate",
+    "content-encoding",
+}
+
+clerk_router = APIRouter(prefix="/api")
+_http = requests.Session()
+_retry = Retry(total=2, connect=2, read=2, status=0, backoff_factor=0.1,
+               allowed_methods=frozenset({"GET", "HEAD", "OPTIONS"}))
+_http.mount("https://", HTTPAdapter(pool_maxsize=40, max_retries=_retry))
+
+
+def _publishable_key() -> str:
+    return os.environ.get("CLERK_PUBLISHABLE_KEY", "")
+
+
+def _secret_key() -> str:
+    return os.environ.get("CLERK_SECRET_KEY", "")
+
+
+def _is_production() -> bool:
+    return _publishable_key().startswith("pk_live_")
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else ""
+
+
+@clerk_router.get("/clerk/config")
+def clerk_config():
+    key = _publishable_key()
+    return {
+        "enabled": bool(key and _secret_key()),
+        "publishable_key": key,
+        "proxy_url": PROXY_PATH if _is_production() else "",
+    }
+
+
+@clerk_router.api_route("/__clerk/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+async def clerk_proxy(path: str, request: Request):
+    if not _is_production():
+        raise HTTPException(status_code=404)
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+    headers = {k: v for k, v in request.headers.items() if k.lower() not in _HOP_HEADERS}
+    headers["Clerk-Proxy-Url"] = f"https://{host.split(',')[0].strip()}{PROXY_PATH}"
+    headers["Clerk-Secret-Key"] = _secret_key()
+    headers["X-Forwarded-For"] = _client_ip(request)
+    headers["Accept-Encoding"] = "gzip"
+
+    body = await request.body()
+    req_kwargs = dict(
+        params=list(request.query_params.multi_items()),
+        headers=headers,
+        data=body,
+        allow_redirects=False,
+        timeout=30,
+    )
+    try:
+        upstream = await run_in_threadpool(_http.request, request.method, f"{CLERK_FRONTEND_API}/{path}", **req_kwargs)
+    except requests.exceptions.ConnectionError:
+        try:
+            upstream = await run_in_threadpool(requests.request, request.method, f"{CLERK_FRONTEND_API}/{path}", **req_kwargs)
+        except requests.RequestException:
+            return Response(status_code=502)
+    except requests.RequestException:
+        return Response(status_code=502)
+    response = Response(content=upstream.content, status_code=upstream.status_code)
+    raw = upstream.raw.headers
+    for name in {n.lower() for n in raw.keys()} - _HOP_HEADERS:
+        for value in raw.getlist(name):
+            response.raw_headers.append((name.encode(), value.encode()))
+    return response
+
+
+@lru_cache(maxsize=1)
+def _jwks_client(secret_key: str) -> jwt.PyJWKClient:
+    return jwt.PyJWKClient(
+        f"{CLERK_BACKEND_API}/jwks",
+        headers={"Authorization": f"Bearer {secret_key}", "User-Agent": "emergent-clerk-auth"},
+        lifespan=3600,
+        timeout=10,
+    )
+
+
+def verify_session_token(token: str) -> dict:
+    try:
+        key = _jwks_client(_secret_key()).get_signing_key_from_jwt(token).key
+        return jwt.decode(token, key=key, algorithms=["RS256"], leeway=5)
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Invalid or expired session")
+
+
+def require_user(request: Request) -> dict:
+    if not _secret_key():
+        raise HTTPException(status_code=503, detail="Clerk is not configured")
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else request.cookies.get("__session", "")
+    if not token:
+        raise HTTPException(status_code=401, detail="Not signed in")
+    claims = verify_session_token(token)
+    return {"user_id": claims["sub"], "session_id": claims.get("sid"), "claims": claims}
+
+
+// ==========================================
+// 4. BACKEND: /app/backend/lib/db.py & server.py
+// ==========================================
+# lib/db.py indexes:
+INDEXES = {
+    "status_checks": [IndexModel([("timestamp", DESCENDING)], name="timestamp_desc")],
+    "profiles": [IndexModel([("user_id", ASCENDING)], name="user_id", unique=True)],
+    "rounds": [
+        IndexModel([("id", ASCENDING)], name="id", unique=True),
+        IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created"),
+    ],
+}
+
+# server.py router wiring:
+# from lib.db import client, db, ensure_indexes
+# from clerk_auth import clerk_router
+# from routers.game import router as game_router
+# api_router.include_router(game_router)
+# app.include_router(clerk_router)
+# app.include_router(api_router)
+
+
+// ==========================================
+// 5. FRONTEND: /app/frontend/src/index.css
+// ==========================================
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/playfair-display";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/dm-sans";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: 'Playfair Display Variable', serif;
+    --font-sans: 'DM Sans Variable', sans-serif;
+    --font-mono: 'JetBrains Mono Variable', monospace;
+    --color-gold: #E5A93C;
+    --color-gold-soft: #F3BA4E;
+    --color-felt: #184734;
+    --color-felt-deep: #0A2017;
+    --color-panel: #121E19;
+    --color-panel-2: #1D322A;
+    --color-line: #21362D;
+    --color-ink: #0B120F;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+    --animate-breathe: breathe 2.2s ease-in-out infinite;
+    --animate-shimmer: shimmer 3s linear infinite;
+    --animate-float-slow: float-slow 7s ease-in-out infinite;
+}
+
+@keyframes breathe {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(229, 169, 60, 0.0), 0 0 0 1px rgba(229, 169, 60, 0.6); }
+    50% { box-shadow: 0 0 22px 4px rgba(229, 169, 60, 0.45), 0 0 0 1px rgba(229, 169, 60, 1); }
+}
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+@keyframes float-slow {
+    0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+    50% { transform: translateY(-10px) rotate(var(--r, 0deg)); }
+}
+
+:root, .dark {
+    --background: #0B120F;
+    --foreground: #F5F7F6;
+    --card: #121E19;
+    --card-foreground: #F5F7F6;
+    --popover: #121E19;
+    --popover-foreground: #F5F7F6;
+    --primary: #E5A93C;
+    --primary-foreground: #0A0F0D;
+    --secondary: #1D322A;
+    --secondary-foreground: #F5F7F6;
+    --muted: #1A2A23;
+    --muted-foreground: #96ABA2;
+    --accent: #1D322A;
+    --accent-foreground: #F5F7F6;
+    --destructive: #FF5555;
+    --border: #21362D;
+    --input: #26402F;
+    --ring: #E5A93C;
+    --chart-1: #E5A93C;
+    --chart-2: #34D399;
+    --chart-3: #F87171;
+    --chart-4: #60A5FA;
+    --chart-5: #A78BFA;
+    --radius: 0.75rem;
+    --sidebar: #121E19;
+    --sidebar-foreground: #F5F7F6;
+    --sidebar-primary: #E5A93C;
+    --sidebar-primary-foreground: #0A0F0D;
+    --sidebar-accent: #1D322A;
+    --sidebar-accent-foreground: #F5F7F6;
+    --sidebar-border: #21362D;
+    --sidebar-ring: #E5A93C;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(1200px 600px at 85% -10%, rgba(229, 169, 60, 0.07), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(24, 71, 52, 0.35), transparent 60%);
+    background-attachment: fixed;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+@layer components {
+  .felt {
+    background: radial-gradient(ellipse at center, #1c5a41 0%, #184734 35%, #0f3123 70%, #0A2017 100%);
+    box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.55), 0 30px 60px -20px rgba(0, 0, 0, 0.7);
+  }
+  .felt-texture {
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0 2px, transparent 2px 4px);
+  }
+  .gold-text {
+    background: linear-gradient(100deg, #b8862b 0%, #F3BA4E 30%, #fff1c9 50%, #F3BA4E 70%, #b8862b 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .card-back {
+    background:
+      repeating-linear-gradient(45deg, rgba(229,169,60,0.22) 0 2px, transparent 2px 9px),
+      repeating-linear-gradient(-45deg, rgba(229,169,60,0.22) 0 2px, transparent 2px 9px),
+      linear-gradient(135deg, #5b1030, #1E3A5F);
+  }
+}
+
+// ==========================================
+// 6. FRONTEND: /app/frontend/src/lib/api.ts
+// ==========================================
+const BASE = "/api";
+
+export class ApiError extends Error {
+  status: number;
+  body: unknown;
+
+  constructor(status: number, body: unknown) {
+    super(`request failed with ${status}`);
+    this.name = "ApiError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
+type JsonBody = unknown;
+
+let tokenGetter: (() => Promise<string | null>) | null = null;
+export function setTokenGetter(fn: (() => Promise<string | null>) | null) {
+  tokenGetter = fn;
+}
+
+async function request<T>(method: string, path: string, body?: JsonBody): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const token = tokenGetter ? await tokenGetter() : null;
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const res = await fetch(`BASE{path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => null);
+    throw new ApiError(res.status, errBody);
+  }
+
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export const apiGet = <T>(path: string) => request<T>("GET", path);
+export const apiPost = <T>(path: string, body?: JsonBody) => request<T>("POST", path, body ?? null);
+export const apiPut = <T>(path: string, body?: JsonBody) => request<T>("PUT", path, body ?? null);
+export const apiPatch = <T>(path: string, body?: JsonBody) => request<T>("PATCH", path, body ?? null);
+export const apiDelete = <T>(path: string) => request<T>("DELETE", path);
+
+// ==========================================
+// 7. FRONTEND: /app/frontend/src/lib/game-api.ts
+// ==========================================
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiPatch, apiPost } from "@/lib/api";
+
+export type Difficulty = "facile" | "medio" | "difficile";
+export type GameId = "blackjack" | "holdem" | "videopoker";
+export type Outcome = "win" | "loss" | "push";
+
+export interface Profile {
+  user_id: string;
+  balance: number;
+  difficulty: Difficulty;
+  tutorial_seen: boolean;
+  refills: number;
+}
+
+export interface ProfileUpdate {
+  difficulty?: Difficulty;
+  tutorial_seen?: boolean;
+}
+
+export interface RoundCreate {
+  game: GameId;
+  difficulty: Difficulty;
+  wagered: number;
+  payout: number;
+  outcome: Outcome;
+  detail: string;
+}
+
+export interface Round extends RoundCreate {
+  id: string;
+  user_id: string;
+  net: number;
+  balance_after: number;
+  created_at: string;
+}
+
+export interface RoundResult {
+  round: Round;
+  profile: Profile;
+}
+
+export interface GameStats {
+  game: GameId;
+  hands: number;
+  wins: number;
+  losses: number;
+  pushes: number;
+  net: number;
+  wagered: number;
+}
+
+export interface DifficultyStats {
+  difficulty: Difficulty;
+  hands: number;
+  wins: number;
+}
+
+export interface StatsResponse {
+  balance: number;
+  refills: number;
+  total_hands: number;
+  by_game: GameStats[];
+  by_difficulty: DifficultyStats[];
+  recent: Round[];
+}
+
+export const GAME_LABEL: Record<GameId, string> = {
+  blackjack: "Blackjack",
+  holdem: "Texas Hold'em",
+  videopoker: "Video Poker",
+};
+
+export const DIFFICULTY_INFO: Record<Difficulty, { label: string; short: string; desc: string; cls: string }> = {
+  facile: {
+    label: "Facile",
+    short: "Principiante",
+    desc: "Suggerimenti in tempo reale, avversari prevedibili, banco più generoso.",
+    cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+  },
+  medio: {
+    label: "Medio",
+    short: "Standard",
+    desc: "Nessun suggerimento, avversari equilibrati, regole standard da casinò.",
+    cls: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+  },
+  difficile: {
+    label: "Difficile",
+    short: "Pro",
+    desc: "Avversari aggressivi che bluffano, banco più severo, nessun aiuto.",
+    cls: "bg-rose-500/15 text-rose-300 border-rose-500/40",
+  },
+};
+
+export const fmtChips = (n: number) => n.toLocaleString("it-IT");
+
+export function useProfile() {
+  return useQuery({ queryKey: ["profile"], queryFn: () => apiGet<Profile>("/me") });
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ProfileUpdate) => apiPatch<Profile>("/me", body),
+    onSuccess: (p) => qc.setQueryData(["profile"], p),
+  });
+}
+
+export function useRefill() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<Profile>("/chips/refill"),
+    onSuccess: (p) => {
+      qc.setQueryData(["profile"], p);
+      qc.invalidateQueries({ queryKey: ["stats"] });
+    },
+  });
+}
+
+export function useRecordRound() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RoundCreate) => apiPost<RoundResult>("/rounds", body),
+    onSuccess: (r) => {
+      qc.setQueryData(["profile"], r.profile);
+      qc.invalidateQueries({ queryKey: ["stats"] });
+    },
+  });
+}
+
+export function useStats() {
+  return useQuery({ queryKey: ["stats"], queryFn: () => apiGet<StatsResponse>("/stats") });
+}
+
+export function useResetStats() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<Profile>("/stats/reset"),
+    onSuccess: (p) => {
+      qc.setQueryData(["profile"], p);
+      qc.invalidateQueries({ queryKey: ["stats"] });
+    },
+  });
+}
+
+// ==========================================
+// 8. FRONTEND: /app/frontend/src/lib/cards.ts
+// ==========================================
+export type Suit = "S" | "H" | "D" | "C";
+export interface Card {
+  rank: number; // 2..14 (14 = Asso)
+  suit: Suit;
+}
+
+export const SUITS: Suit[] = ["S", "H", "D", "C"];
+export const SUIT_SYMBOL: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
+export const isRed = (c: Card) => c.suit === "H" || c.suit === "D";
+
+export function rankLabel(r: number): string {
+  if (r <= 10) return String(r);
+  return ({ 11: "J", 12: "Q", 13: "K", 14: "A" } as Record<number, string>)[r];
+}
+export const cardLabel = (c: Card) => `rankLabel(c.rank){SUIT_SYMBOL[c.suit]}`;
+
+export function newDeck(decks = 1): Card[] {
+  const out: Card[] = [];
+  for (let d = 0; d < decks; d++)
+    for (const suit of SUITS) for (let rank = 2; rank <= 14; rank++) out.push({ rank, suit });
+  return out;
+}
+
+export function shuffle<T>(arr: T[]): T[] {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export const HAND_NAMES = [
+  "Carta alta",
+  "Coppia",
+  "Doppia coppia",
+  "Tris",
+  "Scala",
+  "Colore",
+  "Full",
+  "Poker",
+  "Scala colore",
+  "Scala reale",
+];
+
+export interface HandValue {
+  score: number;
+  category: number;
+  name: string;
+}
+
+const B = 15;
+function eval5(cards: Card[]): HandValue {
+  const counts = new Map<number, number>();
+  for (const c of cards) counts.set(c.rank, (counts.get(c.rank) ?? 0) + 1);
+  const groups = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+  const flush = cards.every((c) => c.suit === cards[0].suit);
+  const uniq = [...counts.keys()].sort((a, b) => b - a);
+  let straightHigh = 0;
+  if (uniq.length === 5) {
+    if (uniq[0] - uniq[4] === 4) straightHigh = uniq[0];
+    else if (uniq[0] === 14 && uniq[1] === 5) straightHigh = 5;
+  }
+  let cat: number;
+  let ties: number[];
+  if (straightHigh && flush) {
+    cat = 8;
+    ties = [straightHigh];
+  } else if (groups[0][1] === 4) {
+    cat = 7;
+    ties = [groups[0][0], groups[1][0]];
+  } else if (groups[0][1] === 3 && groups[1][1] === 2) {
+    cat = 6;
+    ties = [groups[0][0], groups[1][0]];
+  } else if (flush) {
+    cat = 5;
+    ties = uniq;
+  } else if (straightHigh) {
+    cat = 4;
+    ties = [straightHigh];
+  } else if (groups[0][1] === 3) {
+    cat = 3;
+    ties = groups.map((g) => g[0]);
+  } else if (groups[0][1] === 2 && groups[1][1] === 2) {
+    cat = 2;
+    ties = groups.map((g) => g[0]);
+  } else if (groups[0][1] === 2) {
+    cat = 1;
+    ties = groups.map((g) => g[0]);
+  } else {
+    cat = 0;
+    ties = uniq;
+  }
+  let score = cat;
+  for (let i = 0; i < 5; i++) score = score * B + (ties[i] ?? 0);
+  const name = cat === 8 && straightHigh === 14 ? HAND_NAMES[9] : HAND_NAMES[cat];
+  return { score, category: cat, name };
+}
+
+export function evaluate(cards: Card[]): HandValue {
+  if (cards.length <= 5) return eval5(cards);
+  let best: HandValue | null = null;
+  const n = cards.length;
+  const consider = (five: Card[]) => {
+    const v = eval5(five);
+    if (!best || v.score > best.score) best = v;
+  };
+  if (n === 6) {
+    for (let a = 0; a < 6; a++) consider(cards.filter((_, i) => i !== a));
+  } else {
+    for (let a = 0; a < n; a++)
+      for (let b = a + 1; b < n; b++) consider(cards.filter((_, i) => i !== a && i !== b));
+  }
+  return best!;
+}
+
+const sameCard = (a: Card, b: Card) => a.rank === b.rank && a.suit === b.suit;
+export function remainingDeck(known: Card[]): Card[] {
+  return newDeck().filter((c) => !known.some((k) => sameCard(k, c)));
+}
+
+export function equity(hole: Card[], board: Card[], opponents: number, iters = 200): number {
+  if (opponents <= 0) return 1;
+  const deck = remainingDeck([...hole, ...board]);
+  const need = opponents * 2 + (5 - board.length);
+  let total = 0;
+  for (let it = 0; it < iters; it++) {
+    for (let i = 0; i < need; i++) {
+      const j = i + Math.floor(Math.random() * (deck.length - i));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    const fullBoard = board.concat(deck.slice(opponents * 2, need));
+    const mine = evaluate(hole.concat(fullBoard)).score;
+    let ties = 0;
+    let lost = false;
+    for (let o = 0; o < opponents; o++) {
+      const s = evaluate([deck[o * 2], deck[o * 2 + 1], ...fullBoard]).score;
+      if (s > mine) {
+        lost = true;
+        break;
+      }
+      if (s === mine) ties++;
+    }
+    if (!lost) total += 1 / (ties + 1);
+  }
+  return total / iters;
+}
+
+export function bjValue(cards: Card[]): { total: number; soft: boolean } {
+  let total = 0;
+  let aces = 0;
+  for (const c of cards) {
+    if (c.rank === 14) {
+      aces++;
+      total += 11;
+    } else total += Math.min(c.rank, 10);
+  }
+  while (total > 21 && aces > 0) {
+    total -= 10;
+    aces--;
+  }
+  return { total, soft: aces > 0 };
+}
+export const isBlackjack = (cards: Card[]) => cards.length === 2 && bjValue(cards).total === 21;
+
+export type BjMove = "hit" | "stand" | "double";
+export function bjAdvice(player: Card[], dealerUp: Card, canDouble: boolean): { move: BjMove; reason: string } {
+  const { total, soft } = bjValue(player);
+  const d = dealerUp.rank === 14 ? 11 : Math.min(dealerUp.rank, 10);
+  const weak = d >= 2 && d <= 6;
+  const dbl = (why: string) =>
+    canDouble ? { move: "double" as const, reason: why } : { move: "hit" as const, reason: why.replace("Raddoppia", "Chiedi carta") };
+  if (soft) {
+    if (total >= 19) return { move: "stand", reason: `Hai ${total} morbido: è un punteggio forte, fermati.` };
+    if (total === 18) {
+      if (d >= 3 && d <= 6) return dbl(`18 morbido contro un ${d} debole del banco: Raddoppia.`);
+      if (d <= 8) return { move: "stand", reason: `18 morbido contro ${d}: stare è la scelta migliore.` };
+      return { move: "hit", reason: `18 morbido contro un ${d} forte: prendi carta, l'Asso ti protegge dallo sballo.` };
+    }
+    if (total === 17 && d >= 3 && d <= 6) return dbl(`17 morbido contro ${d}: Raddoppia, il banco rischia di sballare.`);
+    if (total >= 15 && d >= 4 && d <= 6) return dbl(`${total} morbido contro ${d}: Raddoppia.`);
+    if (total >= 13 && d >= 5 && d <= 6) return dbl(`${total} morbido contro ${d}: Raddoppia.`);
+    return { move: "hit", reason: `Con ${total} morbido non puoi sballare: chiedi carta.` };
+  }
+  if (total >= 17) return { move: "stand", reason: `Hai ${total}: il rischio di sballare è troppo alto, stai.` };
+  if (total >= 13)
+    return weak
+      ? { move: "stand", reason: `Il banco mostra ${d}: probabilità di sballo alta. Stai e lascia rischiare lui.` }
+      : { move: "hit", reason: `Il banco mostra ${d} (forte): con ${total} conviene chiedere carta.` };
+  if (total === 12)
+    return d >= 4 && d <= 6
+      ? { move: "stand", reason: `12 contro ${d}: stai, il banco è in difficoltà.` }
+      : { move: "hit", reason: `12 contro ${d}: chiedi carta.` };
+  if (total === 11) return dbl("11 è il punteggio ideale per Raddoppia!");
+  if (total === 10 && d <= 9) return dbl(`10 contro ${d}: Raddoppia.`);
+  if (total === 9 && d >= 3 && d <= 6) return dbl(`9 contro ${d}: Raddoppia.`);
+  return { move: "hit", reason: `Con ${total} non puoi sballare: chiedi carta.` };
+}
+
+export type VpKey = "royal" | "sf" | "quads" | "full" | "flush" | "straight" | "trips" | "twopair" | "jacks";
+export const VP_ORDER: VpKey[] = ["royal", "sf", "quads", "full", "flush", "straight", "trips", "twopair", "jacks"];
+export const VP_LABEL: Record<VpKey, string> = {
+  royal: "Scala reale",
+  sf: "Scala colore",
+  quads: "Poker",
+  full: "Full",
+  flush: "Colore",
+  straight: "Scala",
+  trips: "Tris",
+  twopair: "Doppia coppia",
+  jacks: "Coppia di J o più",
+};
+
+export function vpClassify(cards: Card[]): VpKey | null {
+  const v = eval5(cards);
+  switch (v.category) {
+    case 8:
+      return v.name === HAND_NAMES[9] ? "royal" : "sf";
+    case 7:
+      return "quads";
+    case 6:
+      return "full";
+    case 5:
+      return "flush";
+    case 4:
+      return "straight";
+    case 3:
+      return "trips";
+    case 2:
+      return "twopair";
+    case 1: {
+      const counts = new Map<number, number>();
+      for (const c of cards) counts.set(c.rank, (counts.get(c.rank) ?? 0) + 1);
+      const pairRank = [...counts.entries()].find((e) => e[1] === 2)![0];
+      return pairRank >= 11 ? "jacks" : null;
+    }
+    default:
+      return null;
+  }
+}
+
+export function vpMultiplier(table: Record<VpKey, number>, key: VpKey, coins: number): number {
+  if (key === "royal" && coins === 5) return 800;
+  return table[key];
+}
+
+export function vpBestHold(hand: Card[], table: Record<VpKey, number>, samples = 160): boolean[] {
+  const deck = remainingDeck(hand);
+  let bestEv = -1;
+  let bestMask = 0;
+  for (let mask = 0; mask < 32; mask++) {
+    const kept = hand.filter((_, i) => mask & (1 << i));
+    const need = 5 - kept.length;
+    const n = need === 0 ? 1 : samples;
+    let sum = 0;
+    for (let s = 0; s < n; s++) {
+      for (let i = 0; i < need; i++) {
+        const j = i + Math.floor(Math.random() * (deck.length - i));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      const k = vpClassify(kept.concat(deck.slice(0, need)));
+      if (k) sum += k === "royal" ? 800 : table[k];
+    }
+    const ev = sum / n;
+    if (ev > bestEv + 1e-9) {
+      bestEv = ev;
+      bestMask = mask;
+    }
+  }
+  return hand.map((_, i) => Boolean(bestMask & (1 << i)));
+}
+
+// ==========================================
+// 9. FRONTEND: /app/frontend/src/lib/holdem.ts
+// ==========================================
+import { type Card, equity, evaluate, newDeck, shuffle } from "@/lib/cards";
+import type { Difficulty } from "@/lib/game-api";
+
+export const SB = 10;
+export const BB = 20;
+const MAX_RAISES = 3;
+
+export type Street = "preflop" | "flop" | "turn" | "river" | "done";
+export const STREET_LABEL: Record<Street, string> = {
+  preflop: "Pre-Flop",
+  flop: "Flop",
+  turn: "Turn",
+  river: "River",
+  done: "Showdown",
+};
+
+export interface HPlayer {
+  name: string;
+  isBot: boolean;
+  hole: Card[];
+  folded: boolean;
+  contrib: number;
+  streetBet: number;
+  lastAction: string;
+}
+
+export interface HResult {
+  winners: number[];
+  handName: string;
+  payout: number;
+  wagered: number;
+  showdown: boolean;
+}
+
+export interface HState {
+  players: HPlayer[];
+  deck: Card[];
+  board: Card[];
+  street: Street;
+  dealer: number;
+  toAct: number;
+  currentBet: number;
+  minRaise: number;
+  raises: number;
+  acted: boolean[];
+  maxPlayerContrib: number;
+  difficulty: Difficulty;
+  result: HResult | null;
+}
+
+export type HAction = { type: "fold" } | { type: "check" } | { type: "call" } | { type: "raise"; to: number };
+
+export const BOT_NAMES = ["Marco", "Giulia", "Luca"];
+const N = 4;
+
+export const pot = (s: HState) => s.players.reduce((a, p) => a + p.contrib, 0);
+const isAllIn = (s: HState, i: number) => !s.players[i].isBot && s.players[i].contrib >= s.maxPlayerContrib;
+const room = (s: HState, i: number) => (s.players[i].isBot ? Infinity : s.maxPlayerContrib - s.players[i].contrib);
+
+function put(s: HState, i: number, amount: number) {
+  const a = Math.max(0, Math.min(amount, room(s, i)));
+  s.players[i].contrib += a;
+  s.players[i].streetBet += a;
+}
+
+export function startHand(dealer: number, maxPlayerContrib: number, difficulty: Difficulty): HState {
+  const deck = shuffle(newDeck());
+  const players: HPlayer[] = [{ name: "Tu", isBot: false }, ...BOT_NAMES.map((n) => ({ name: n, isBot: true }))].map(
+    (p) => ({ ...p, hole: [deck.pop()!, deck.pop()!], folded: false, contrib: 0, streetBet: 0, lastAction: "" }),
+  );
+  const s: HState = {
+    players,
+    deck,
+    board: [],
+    street: "preflop",
+    dealer,
+    toAct: (dealer + 3) % N,
+    currentBet: BB,
+    minRaise: BB,
+    raises: 0,
+    acted: [false, false, false, false],
+    maxPlayerContrib,
+    difficulty,
+    result: null,
+  };
+  const sb = (dealer + 1) % N;
+  const bb = (dealer + 2) % N;
+  put(s, sb, SB);
+  s.players[sb].lastAction = `Small blind ${SB}`;
+  put(s, bb, BB);
+  s.players[bb].lastAction = `Big blind ${BB}`;
+  s.toAct = nextToAct(s, (dealer + 2) % N) ?? s.toAct;
+  return s;
+}
+
+export function legal(s: HState, i: number) {
+  const p = s.players[i];
+  const toCall = Math.max(0, s.currentBet - p.streetBet);
+  const callAmount = Math.min(toCall, room(s, i));
+  const maxRaiseTo = p.streetBet + room(s, i);
+  const minRaiseTo = Math.min(s.currentBet + s.minRaise, maxRaiseTo);
+  return {
+    canCheck: toCall === 0,
+    toCall,
+    callAmount,
+    minRaiseTo,
+    maxRaiseTo,
+    canRaise: s.raises < MAX_RAISES && maxRaiseTo > s.currentBet,
+  };
+}
+
+function needsAction(s: HState, i: number) {
+  const p = s.players[i];
+  if (p.folded || isAllIn(s, i)) return false;
+  return !s.acted[i] || p.streetBet < s.currentBet;
+}
+
+function nextToAct(s: HState, from: number): number | null {
+  for (let k = 1; k <= N; k++) {
+    const i = (from + k) % N;
+    if (needsAction(s, i)) return i;
+  }
+  return null;
+}
+
+function clone(s: HState): HState {
+  return {
+    ...s,
+    players: s.players.map((p) => ({ ...p })),
+    deck: s.deck.slice(),
+    board: s.board.slice(),
+    acted: s.acted.slice(),
+  };
+}
+
+export function applyAction(prev: HState, i: number, action: HAction): HState {
+  const s = clone(prev);
+  const p = s.players[i];
+  const l = legal(s, i);
+  if (action.type === "fold") {
+    p.folded = true;
+    p.lastAction = "Lascia";
+  } else if (action.type === "check" || (action.type === "call" && l.toCall === 0)) {
+    p.lastAction = "Parola";
+  } else if (action.type === "call") {
+    put(s, i, l.callAmount);
+    p.lastAction = isAllIn(s, i) ? `All-in ${p.contrib}` : `Vedo ${l.callAmount}`;
+  } else {
+    const to = Math.max(l.minRaiseTo, Math.min(action.to, l.maxRaiseTo));
+    s.minRaise = Math.max(s.minRaise, to - s.currentBet);
+    put(s, i, to - p.streetBet);
+    s.currentBet = Math.max(s.currentBet, p.streetBet);
+    s.raises += 1;
+    s.acted = s.acted.map(() => false);
+    p.lastAction = isAllIn(s, i) ? `All-in ${p.contrib}` : `Rilancio a ${p.streetBet}`;
+  }
+  s.acted[i] = true;
+  return advance(s, i);
+}
+
+function advance(s: HState, last: number): HState {
+  const alive = s.players.map((p, i) => (p.folded ? -1 : i)).filter((i) => i >= 0);
+  if (alive.length === 1) return finish(s, alive, false);
+  const next = nextToAct(s, last);
+  if (next !== null) {
+    s.toAct = next;
+    return s;
+  }
+  while (true) {
+    if (s.street === "river") return showdown(s);
+    for (const p of s.players) p.streetBet = 0;
+    s.currentBet = 0;
+    s.minRaise = BB;
+    s.raises = 0;
+    s.acted = s.acted.map(() => false);
+    s.deck.pop();
+    if (s.street === "preflop") {
+      s.board.push(s.deck.pop()!, s.deck.pop()!, s.deck.pop()!);
+      s.street = "flop";
+    } else if (s.street === "flop") {
+      s.board.push(s.deck.pop()!);
+      s.street = "turn";
+    } else {
+      s.board.push(s.deck.pop()!);
+      s.street = "river";
+    }
+    const canAct = alive.filter((i) => !isAllIn(s, i));
+    if (canAct.length >= 2) {
+      const first = nextToAct(s, s.dealer);
+      if (first !== null) {
+        s.toAct = first;
+        return s;
+      }
+    }
+  }
+}
+
+function settle(s: HState, winners: number[], handName: string, showdown: boolean): HState {
+  const me = s.players[0];
+  let payout = 0;
+  if (!me.folded && winners.includes(0)) {
+    const eligible = s.players.reduce((a, p) => a + Math.min(p.contrib, me.contrib), 0);
+    payout = Math.floor(eligible / winners.length);
+  }
+  s.street = "done";
+  s.toAct = -1;
+  s.result = { winners, handName, payout, wagered: me.contrib, showdown };
+  return s;
+}
+
+function finish(s: HState, alive: number[], showdown: boolean): HState {
+  return settle(s, alive, "", showdown);
+}
+
+function showdown(s: HState): HState {
+  const alive = s.players.map((p, i) => (p.folded ? -1 : i)).filter((i) => i >= 0);
+  const vals = alive.map((i) => ({ i, v: evaluate([...s.players[i].hole, ...s.board]) }));
+  const best = Math.max(...vals.map((x) => x.v.score));
+  const winners = vals.filter((x) => x.v.score === best);
+  return settle(
+    s,
+    winners.map((w) => w.i),
+    winners[0].v.name,
+    true,
+  );
+}
+
+const PARAMS: Record<Difficulty, { raiseAt: number; callSlack: number; bluff: number; size: number; loose: number }> = {
+  facile: { raiseAt: 0.8, callSlack: -0.05, bluff: 0, size: 0.35, loose: 0.2 },
+  medio: { raiseAt: 0.62, callSlack: 0, bluff: 0.06, size: 0.6, loose: 0.05 },
+  difficile: { raiseAt: 0.52, callSlack: 0
