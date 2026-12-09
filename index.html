@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Velluto Nero CARD CLUB</title>
+<style>
+:root {
+--bg-main: #080d0b;
+--bg-surface: #0e1613;
+--bg-card: #14201b;
+--gold: #e5a93c;
+--gold-bright: #f7cb6d;
+--gold-soft: rgba(229, 169, 60, 0.15);
+--gold-border: rgba(229, 169, 60, 0.38);
+--text: #f5f7f6;
+--muted: #98a9a1;
+--green: #34c77b;
+--red: #eb6262;
+--felt-green: radial-gradient(ellipse at 50% 45%, #238847 0%, #176935 58%, #0e4723 100%);
+--shadow: 0 24px 54px rgba(0, 0, 0, 0.72);
+}
+
+* { box-sizing: border-box; }
+
+body {
+margin: 0;
+font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+background:
+radial-gradient(circle at 50% -10%, rgba(247, 203, 109, 0.12), transparent 45%),
+radial-gradient(circle at 15% 20%, rgba(23, 105, 53, 0.25), transparent 48%),
+var(--bg-main);
+color: var(--text);
+min-height: 100vh;
+}
+
+@keyframes dealIn {
+from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes croupierArmDeal {
+0% { transform: rotate(0deg) translate(0, 0); }
+38% { transform: rotate(-18deg) translate(7px, 7px); }
+72% { transform: rotate(8deg) translate(-3px, 2px); }
+100% { transform: rotate(0deg) translate(0, 0); }
+}
+
+@keyframes flyingCardDeal {
+0% {
+opacity: 1;
+transform: translate(0, 0) scale(0.86) rotate(-12deg);
+}
+78% {
+opacity: 1;
+transform: translate(var(--tx, 0px), var(--ty, 100px)) scale(1) rotate(2deg);
+}
+100% {
+opacity: 0;
+transform: translate(var(--tx, 0px), calc(var(--ty, 100px) + 8px)) scale(0.96) rotate(0deg);
+}
+}
+
+/* TOPBAR */
+header {
+position: sticky;
+top: 0;
+z-index: 30;
+display: flex;
+flex-wrap: wrap;
+justify-content: space-between;
+align-items: center;
+gap: 14px;
+padding: 13px 24px;
+background: rgba(8, 13, 11, 0.92);
+backdrop-filter: blur(12px);
+border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nav-left { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; }
+.club-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+
+.club-logo-ring {
+width: 32px;
+height: 32px;
+border-radius: 50%;
+border: 1.5px solid var(--gold-bright);
+display: grid;
+place-items: center;
+color: var(--gold-bright);
+font-size: 0.9rem;
+background: rgba(229, 169, 60, 0.12);
+}
+
+.club-name { font-weight: 700; font-size: 0.95rem; line-height: 1.1; }
+.club-sub { font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+
+nav { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
+.nav-link {
+background: transparent;
+border: none;
+padding: 6px 4px;
+color: var(--muted);
+font-size: 0.84rem;
+font-weight: 600;
+cursor: pointer;
+border-bottom: 2px solid transparent;
+border-radius: 0;
+}
+
+.nav-link:hover { color: var(--text); background: transparent; }
+.nav-link.active { color: var(--text); border-bottom-color: var(--gold-bright); }
+
+.nav-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+select, input[type="number"] {
+padding: 7px 11px;
+border-radius: 9px;
+border: 1px solid rgba(255, 255, 255, 0.14);
+background: var(--bg-surface);
+color: var(--text);
+font-size: 0.84rem;
+font-weight: 600;
+}
+
+.chip-pill-box {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 5px 12px;
+border-radius: 999px;
+background: var(--bg-surface);
+border: 1px solid rgba(255, 255, 255, 0.12);
+font-size: 0.84rem;
+font-weight: 700;
+color: var(--gold-bright);
+}
+
+.topup-btn {
+padding: 4px 9px;
+border-radius: 999px;
+font-size: 0.76rem;
+background: var(--gold-soft);
+color: var(--gold-bright);
+border: 1px solid var(--gold-border);
+cursor: pointer;
+}
+
+main { max-width: 1140px; margin: 24px auto; padding: 0 20px 60px; }
+.view { display: none; animation: dealIn 0.24s ease; }
+.view.active { display: block; }
+
+/* LOBBY CON IMMAGINI SCENE */
+.lobby-top-row {
+display: flex;
+flex-wrap: wrap;
+justify-content: space-between;
+align-items: flex-end;
+gap: 14px;
+margin-bottom: 20px;
+}
+
+.lobby-kicker {
+font-size: 0.72rem;
+font-weight: 700;
+letter-spacing: 0.16em;
+text-transform: uppercase;
+color: var(--muted);
+margin-bottom: 6px;
+}
+
+.lobby-greeting { margin: 0; font-size: clamp(1.75rem, 3.5vw, 2.5rem); font-weight: 800; }
+.lobby-subtitle { margin: 6px 0 0; color: var(--muted); font-size: 0.92rem; }
+
+.lobby-bento {
+display: grid;
+grid-template-columns: 1.45fr 1fr;
+gap: 16px;
+margin-bottom: 24px;
+}
+
+.lobby-right-col { display: flex; flex-direction: column; gap: 16px; }
+
+.game-tile {
+position: relative;
+border-radius: 16px;
+overflow: hidden;
+min-height: 192px;
+background: #0d1612;
+border: 1px solid rgba(255, 255, 255, 0.1);
+padding: 20px;
+display: flex;
+flex-direction: column;
+justify-content: flex-end;
+cursor: pointer;
+transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.game-tile.hero-tile { min-height: 400px; }
+.game-tile:hover { transform: translateY(-2px); border-color: var(--gold-bright); }
+
+.tile-art {
+position: absolute;
+inset: 0;
+width: 100%;
+height: 100%;
+object-fit: cover;
+opacity: 0.82;
+pointer-events: none;
+}
+
+.tile-scrim {
+position: absolute;
+inset: 0;
+background: linear-gradient(180deg, rgba(8, 13, 11, 0.14) 0%, rgba(8, 13, 11, 0.72) 56%, rgba(8, 13, 11, 0.96) 100%);
+pointer-events: none;
+}
+
+.tile-content { position: relative; z-index: 2; }
+
+.tile-badge {
+display: inline-block;
+padding: 4px 10px;
+border-radius: 6px;
+font-size: 0.66rem;
+font-weight: 800;
+letter-spacing: 0.08em;
+text-transform: uppercase;
+background: rgba(14, 22, 19, 0.88);
+border: 1px solid var(--gold-border);
+color: var(--gold-bright);
+margin-bottom: 10px;
+}
+
+.game-tile h3 { margin: 0 0 5px; font-size: 1.4rem; font-weight: 800; }
+.game-tile.hero-tile h3 { font-size: 2rem; }
+.game-tile p { margin: 0 0 10px; color: #c7d4ce; font-size: 0.86rem; }
+.play-cta { font-size: 0.82rem; font-weight: 700; color: var(--gold-bright); }
+
+.diff-section {
+background: rgba(14, 22, 19, 0.75);
+border: 1px solid rgba(255, 255, 255, 0.08);
+border-radius: 16px;
+padding: 18px 20px;
+}
+
+.diff-section h4 { margin: 0 0 4px; font-size: 1rem; }
+.diff-sub { margin: 0 0 14px; font-size: 0.8rem; color: var(--muted); }
+.diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+.diff-card {
+padding: 14px 16px;
+border-radius: 12px;
+background: var(--bg-surface);
+border: 1px solid rgba(255, 255, 255, 0.08);
+cursor: pointer;
+}
+
+.diff-card.selected { border-color: var(--gold-bright); background: rgba(229, 169, 60, 0.08); }
+.diff-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; font-size: 0.9rem; }
+.diff-tag { font-size: 0.68rem; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--muted); }
+.diff-card.selected .diff-tag { background: var(--gold-soft); color: var(--gold-bright); }
+.diff-card p { margin: 0; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+/* TAVOLO CASINÒ ISPIRATO ALLA FOTO */
+.table-top-bar {
+display: flex;
+flex-wrap: wrap;
+justify-content: space-between;
+align-items: center;
+gap: 12px;
+margin-bottom: 14px;
+}
+
+.table-top-bar h2 { margin: 0; font-size: 1.35rem; color: var(--gold-bright); }
+
+button {
+padding: 9px 15px;
+border-radius: 10px;
+border: 1px solid var(--gold-border);
+background: var(--bg-card);
+color: var(--text);
+font-weight: 600;
+font-size: 0.88rem;
+cursor: pointer;
+}
+
+button:hover:not(:disabled) { border-color: var(--gold-bright); background: #1b2e25; }
+button:disabled { opacity: 0.38; cursor: not-allowed; }
+
+button.primary {
+background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+color: #0b120f;
+border-color: var(--gold-bright);
+font-weight: 700;
+}
+
+/* CROUPIER DIETRO IL TAVOLO */
+.dealer-backdrop-strip {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 16px;
+padding: 12px 18px;
+margin-bottom: 12px;
+border-radius: 18px;
+background: linear-gradient(180deg, #16221c, #0c130f);
+border: 1px solid rgba(247, 203, 109, 0.36);
+box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+.dealer-side-left {
+display: flex;
+align-items: center;
+gap: 14px;
+}
+
+.croupier-figure {
+width: 84px;
+height: 84px;
+flex-shrink: 0;
+border-radius: 16px;
+background: radial-gradient(circle at 50% 24%, #2d4c3d 0%, #0f1b15 72%, #080f0c 100%);
+border: 1.5px solid rgba(247, 203, 109, 0.55);
+display: grid;
+place-items: center;
+overflow: visible;
+}
+
+.croupier-figure svg { width: 80px; height: 80px; overflow: visible; }
+
+.croupier-figure.dealing .croupier-deal-arm {
+animation: croupierArmDeal 0.42s ease-in-out;
+transform-origin: 54px 52px;
+}
+
+.croupier-role { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-bright); }
+.croupier-speech { margin-top: 3px; font-size: 0.9rem; color: var(--text); }
+
+.dealer-shoe-box {
+display: flex;
+align-items: center;
+gap: 10px;
+padding: 8px 12px;
+border-radius: 12px;
+background: rgba(6, 12, 9, 0.8);
+border: 1px solid rgba(247, 203, 109, 0.28);
+font-size: 0.74rem;
+color: var(--gold-bright);
+font-weight: 700;
+}
+
+.shoe-stack {
+width: 28px;
+height: 38px;
+border-radius: 5px;
+background: linear-gradient(145deg, #245735, #0d2b18);
+border: 1.5px solid var(--gold-bright);
+box-shadow: 3px 3px 0 #08170d;
+display: grid;
+place-items: center;
+font-size: 0.65rem;
+}
+
+/* TAVOLO VERDE CON BORDO IN LEGNO E PELLE CHIARA */
+.wood-rim {
+position: relative;
+border-radius: 36px 36px 140px 140px;
+padding: 14px;
+background: linear-gradient(180deg, #5c371b 0%, #3a200e 50%, #241307 100%);
+border: 2px solid rgba(247, 203, 109, 0.45);
+box-shadow: 0 26px 56px rgba(0, 0, 0, 0.72);
+}
+
+.armrest-rim {
+border-radius: 26px 26px 128px 128px;
+padding: 12px;
+background: linear-gradient(180deg, #dfd4be 0%, #c6b89e 55%, #a8997e 100%);
+box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.55), inset 0 -4px 8px rgba(0, 0, 0, 0.35);
+}
+
+.felt-table {
+position: relative;
+border-radius: 20px 20px 116px 116px;
+padding: 18px 24px 28px;
+background: var(--felt-green);
+border: 2px solid rgba(247, 203, 109, 0.45);
+box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.55);
+overflow: hidden;
+}
+
+/* RACK FICHES IN ALTO SUL TAVOLO COME IN FOTO */
+.table-top-rack {
+position: relative;
+z-index: 1;
+display: flex;
+flex-wrap: wrap;
+justify-content: center;
+align-items: center;
+gap: 16px;
+margin-bottom: 12px;
+}
+
+.chip-tray-slot {
+display: flex;
+gap: 6px;
+padding: 7px 12px;
+border-radius: 10px;
+background: rgba(8, 22, 13, 0.72);
+border: 1px solid rgba(247, 203, 109, 0.45);
+}
+
+.rack-col {
+display: flex;
+flex-direction: column-reverse;
+gap: 2px;
+}
+
+.rack-disc {
+width: 18px;
+height: 5px;
+border-radius: 999px;
+border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.table-rules-arc {
+text-align: center;
+font-size: 0.74rem;
+font-weight: 800;
+letter-spacing: 0.12em;
+text-transform: uppercase;
+color: #f7cb6d;
+text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+margin-bottom: 14px;
+}
+
+.flying-card {
+position: absolute;
+top: 44px;
+left: 50%;
+width: 52px;
+height: 74px;
+margin-left: -26px;
+border-radius: 8px;
+background: linear-gradient(145deg, #235e36, #0d2b18);
+border: 2px solid var(--gold-bright);
+box-shadow: 0 10px 20px rgba(0, 0, 0, 0.55);
+z-index: 25;
+pointer-events: none;
+animation: flyingCardDeal 0.38s cubic-bezier(0.22, 0.75, 0.35, 1) forwards;
+}
+
+.zone { position: relative; z-index: 1; margin-bottom: 16px; }
+.zone:last-child { margin-bottom: 0; }
+
+.zone-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 8px;
+}
+
+.zone-label {
+font-size: 0.78rem;
+font-weight: 800;
+text-transform: uppercase;
+letter-spacing: 0.08em;
+color: #fff3d1;
+}
+
+.score-chip {
+padding: 3px 10px;
+border-radius: 999px;
+background: rgba(7, 22, 12, 0.75);
+border: 1px solid rgba(247, 203, 109, 0.5);
+font-size: 0.8rem;
+font-weight: 700;
+color: #fff;
+}
+
+.table-player-row {
+display: grid;
+grid-template-columns: auto 1fr;
+gap: 20px;
+align-items: center;
+}
+
+.bet-spot-wrap {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 6px;
+min-width: 112px;
+}
+
+.bet-circle {
+width: 98px;
+height: 98px;
+border-radius: 50%;
+background: rgba(8, 28, 15, 0.42);
+border: 2px solid rgba(247, 203, 109, 0.78);
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 6px;
+}
+
+.bet-circle-label {
+font-size: 0.6rem;
+font-weight: 800;
+letter-spacing: 0.14em;
+text-transform: uppercase;
+color: #f7cb6d;
+margin-bottom: 3px;
+}
+
+.chip-stack { display: flex; flex-direction: column-reverse; align-items: center; min-height: 36px; }
+
+.casino-chip {
+width: 42px;
+height: 12px;
+border-radius: 999px;
+margin-top: -5px;
+border: 1.5px solid rgba(255, 255, 255, 0.45);
+box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55);
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 0.6rem;
+font-weight: 800;
+color: #fff;
+animation: dealIn 0.2s ease;
+}
+
+.casino-chip:first-child { margin-top: 0; }
+.chip-gold { background: linear-gradient(90deg, #b87918, #f2be52, #b87918); color: #131008; }
+.chip-red { background: linear-gradient(90deg, #8f1d1d, #dc3535, #8f1d1d); }
+.chip-green { background: linear-gradient(90deg, #15693f, #27b36b, #15693f); }
+.chip-slate { background: linear-gradient(90deg, #27343d, #4c6270, #27343d); }
+
+.bet-amount-tag {
+font-size: 0.76rem;
+font-weight: 800;
+color: #fff;
+background: rgba(7, 22, 12, 0.78);
+border: 1px solid rgba(247, 203, 109, 0.55);
+padding: 2px 9px;
+border-radius: 999px;
+}
+
+.bj-hands-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+
+.hand-box {
+padding: 12px;
+border-radius: 14px;
+background: rgba(7, 22, 12, 0.36);
+border: 1px solid rgba(247, 203, 109, 0.35);
+}
+
+.hand-box.active-hand { border-color: #f7cb6d; box-shadow: 0 0 0 1px rgba(247, 203, 109, 0.45); }
+
+.cards-area { display: flex; flex-wrap: wrap; gap: 10px; min-height: 96px; align-items: center; }
+
+.card {
+width: 66px;
+height: 94px;
+border-radius: 9px;
+background: linear-gradient(165deg, #ffffff, #eef2f0);
+color: #121714;
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+padding: 6px 7px;
+font-weight: 800;
+box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+animation: dealIn 0.22s ease;
+}
+
+.card.red { color: #c82828; }
+
+.card.back {
+background: linear-gradient(145deg, #226036, #0d2b18);
+border: 2px solid var(--gold-bright);
+color: var(--gold-bright);
+align-items: center;
+justify-content: center;
+}
+
+.poker-card-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.poker-card-wrap .card.held-card { outline: 2px solid var(--gold-bright); transform: translateY(-4px); }
+
+.hold-badge {
+font-size: 0.7rem;
+font-weight: 700;
+padding: 2px 8px;
+border-radius: 999px;
+background: rgba(7, 22, 12, 0.82);
+border: 1px solid rgba(247, 203, 109, 0.35);
+color: #dce7e1;
+}
+
+.hold-badge.held { color: var(--gold-bright); border-color: var(--gold-bright); background: rgba(229, 169, 60, 0.2); }
+
+.controls-panel {
+margin-top: 16px;
+padding: 16px 18px;
+border-radius: 16px;
+background: var(--bg-surface);
+border: 1px solid var(--gold-border);
+}
+
+.controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.controls-row + .controls-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
+.chip-btn {
+padding: 6px 11px;
+font-size: 0.8rem;
+border-radius: 999px;
+background: var(--gold-soft);
+color: var(--gold-bright);
+}
+
+.status {
+margin-top: 12px;
+padding: 11px 14px;
+border-radius: 10px;
+background: rgba(9, 14, 12, 0.85);
+border-left: 4px solid var(--gold);
+font-size: 0.9rem;
+}
+
+.status.win { border-left-color: var(--green); }
+.status.lose { border-left-color: var(--red); }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.stat-card { padding: 20px; border-radius: 16px; background: var(--bg-surface); border: 1px solid rgba(255, 255, 255, 0.1); }
+.stat-val { font-size: 1.8rem; font-weight: 800; color: var(--gold-bright); margin-top: 6px; }
+
+@media (max-width: 820px) {
+.lobby-bento, .diff-grid, .table-player-row { grid-template-columns: 1fr; }
+.game-tile.hero-tile { min-height: 240px; }
+.wood-rim, .armrest-rim, .felt-table { border-radius: 24px; }
+}
+</style>
+</head>
+<body>
+<header>
+<div class="nav-left">
+<div class="club-brand" onclick="switchView('lobby')">
+<div class="club-logo-ring">♠</div>
+<div>
+<div class="club-name">Velluto Nero</div>
+<div class="club-sub">CARD CLUB</div>
+</div>
+</div>
+<nav>
+<button id="nav-lobby" type="button" class="nav-link active" onclick="switchView('lobby')">Lobby</button>
+<button id="nav-blackjack" type="button" class="nav-link" onclick="switchView('blackjack')">Blackjack</button>
+<button id="nav-holdem" type="button" class="nav-link" onclick="switchView('holdem')">Texas Hold'em</button>
+<button id="nav-poker" type="button" class="nav-link" onclick="switchView('poker')">Video Poker</button>
+<button id="nav-stats" type="button" class="nav-link" onclick="switchView('stats')">Statistiche</button>
+</nav>
+</div>
+
+<div class="nav-right">
+<select id="diff-select" onchange="setDifficulty(this.value)">
+<option value="Facile">Facile</option>
+<option value="Medio" selected>Medio</option>
+<option value="Difficile">Difficile</option>
+</select>
+<div class="chip-pill-box">
+<span>🪙</span>
+<span id="bankroll">32.000</span>
+<button type="button" class="topup-btn" onclick="topUpChips()">+ Ricarica</button>
+</div>
+</div>
+</header>
+
+<main>
+<!-- LOBBY CON IMMAGINI SVG SCENE -->
+<section id="view-lobby" class="view active">
+<div class="lobby-top-row">
+<div>
+<div class="lobby-kicker">LOBBY</div>
+<h1 class="lobby-greeting">Buonasera, samuele.</h1>
+<p class="lobby-subtitle">Hai <strong id="lobby-chips-txt">32.000</strong> fiches virtuali. Scegli un tavolo.</p>
+</div>
+</div>
+
+<div class="lobby-bento">
+<div class="game-tile hero-tile" onclick="switchView('blackjack')">
+<svg class="tile-art" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<rect width="600" height="420" fill="#0d3a1f"/>
+<ellipse cx="300" cy="210" rx="280" ry="170" fill="#176935" stroke="#e5a93c" stroke-width="3"/>
+<g transform="translate(80, 65) rotate(-14)">
+<rect width="84" height="120" rx="8" fill="#fff"/>
+<text x="10" y="24" font-size="18" font-weight="bold" fill="#111">A♠</text>
+<text x="32" y="72" font-size="34" fill="#111">♠</text>
+</g>
+<g transform="translate(150, 52) rotate(8)">
+<rect width="84" height="120" rx="8" fill="#fff"/>
+<text x="10" y="24" font-size="18" font-weight="bold" fill="#c82828">J♥</text>
+<text x="32" y="72" font-size="34" fill="#c82828">♥</text>
+</g>
+<circle cx="430" cy="145" r="24" fill="#dc3535" stroke="#fff" stroke-dasharray="6 4" stroke-width="3"/>
+<circle cx="468" cy="162" r="24" fill="#e5a93c" stroke="#111" stroke-dasharray="6 4" stroke-width="3"/>
+</svg>
+<div class="tile-scrim"></div>
+<div class="tile-content">
+<span class="tile-badge">IL PIÙ SEMPLICE PER INIZIARE</span>
+<h3>Blackjack</h3>
+<p>Arriva a 21 senza sballare e batti il banco, con comando Carta e Dividi.</p>
+<span class="play-cta">Gioca ora ↗</span>
+</div>
+</div>
+
+<div class="lobby-right-col">
+<div class="game-tile" onclick="switchView('holdem')">
+<svg class="tile-art" viewBox="0 0 420 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<rect width="420" height="220" fill="#0d3a1f"/>
+<ellipse cx="210" cy="115" rx="190" ry="95" fill="#176935" stroke="#e5a93c" stroke-width="2"/>
+<rect x="115" y="42" width="52" height="74" rx="6" fill="#fff"/>
+<rect x="176" y="42" width="52" height="74" rx="6" fill="#fff"/>
+<rect x="237" y="42" width="52" height="74" rx="6" fill="#fff"/>
+<text x="124" y="64" font-size="14" font-weight="bold" fill="#c82828">A♦</text>
+<text x="185" y="64" font-size="14" font-weight="bold" fill="#111">K♠</text>
+<text x="246" y="64" font-size="14" font-weight="bold" fill="#c82828">Q♥</text>
+</svg>
+<div class="tile-scrim"></div>
+<div class="tile-content">
+<span class="tile-badge">TAVOLO RAPIDO</span>
+<h3>Texas Hold'em</h3>
+<p>Flop, turn e river contro il banco su panno verde.</p>
+<span class="play-cta">Gioca ora ↗</span>
+</div>
+</div>
+
+<div class="game-tile" onclick="switchView('poker')">
+<svg class="tile-art" viewBox="0 0 420 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<rect width="420" height="220" fill="#0d3a1f"/>
+<ellipse cx="210" cy="115" rx="190" ry="95" fill="#176935" stroke="#e5a93c" stroke-width="2"/>
+<rect x="92" y="44" width="46" height="66" rx="5" fill="#fff" transform="rotate(-8 115 77)"/>
+<rect x="144" y="40" width="46" height="66" rx="5" fill="#fff" transform="rotate(-3 167 73)"/>
+<rect x="196" y="40" width="46" height="66" rx="5" fill="#fff" transform="rotate(2 219 73)"/>
+<rect x="248" y="44" width="46" height="66" rx="5" fill="#fff" transform="rotate(7 271 77)"/>
+<text x="205" y="68" font-size="13" font-weight="bold" fill="#c82828">A♥</text>
+</svg>
+<div class="tile-scrim"></div>
+<div class="tile-content">
+<span class="tile-badge">JACKS OR BETTER</span>
+<h3>Video Poker</h3>
+<p>Scegli le carte da tenere, punta alla Scala reale.</p>
+<span class="play-cta">Gioca ora ↗</span>
+</div>
+</div>
+</div>
+</div>
+
+<div class="diff-section">
+<h4>Livello di difficoltà</h4>
+<p class="diff-sub">Vale per tutti i giochi. Puoi cambiarlo quando vuoi, anche dall'intestazione.</p>
+<div class="diff-grid">
+<div id="diff-Facile" class="diff-card" onclick="setDifficulty('Facile')">
+<div class="diff-top"><span>Facile</span><span class="diff-tag">Principiante</span></div>
+<p>Ritmo rilassato, regole accessibili e banco standard.</p>
+</div>
+<div id="diff-Medio" class="diff-card selected" onclick="setDifficulty('Medio')">
+<div class="diff-top"><span>Medio</span><span class="diff-tag">Selezionato</span></div>
+<p>Nessun suggerimento, regole standard da casinò.</p>
+</div>
+<div id="diff-Difficile" class="diff-card" onclick="setDifficulty('Difficile')">
+<div class="diff-top"><span>Difficile</span><span class="diff-tag">Pro</span></div>
+<p>Banco più severo e puntate più impegnative.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- BLACKJACK -->
+<section id="view-blackjack" class="view">
+<div class="table-top-bar">
+<h2>Tavolo Blackjack</h2>
+<button type="button" onclick="switchView('lobby')">← Torna alla Lobby</button>
+</div>
+
+<div class="dealer-backdrop-strip">
+<div class="dealer-side-left">
+<div id="bj-croupier-fig" class="croupier-figure">
+<svg viewBox="0 0 96 96" aria-hidden="true">
+<ellipse cx="48" cy="88" rx="30" ry="5.5" fill="rgba(0,0,0,0.5)"/>
+<path d="M18 86 C20 65, 32 58, 48 58 C64 58, 76 65, 78 86 Z" fill="#1c221f" stroke="#e5a93c" stroke-width="1.3"/>
+<polygon points="48,58 38,86 58,86" fill="#f5f7f6"/>
+<rect x="43" y="50" width="10" height="10" rx="4" fill="#d99e74"/>
+<ellipse cx="48" cy="36" rx="14.5" ry="17" fill="#e6b289"/>
+<path d="M33.5 34 C33.5 18, 62.5 18, 62.5 34 C60 25, 53 23, 46 24 C39 25, 35 28, 33.5 34 Z" fill="#1e1714"/>
+<circle cx="42" cy="35.5" r="1.7" fill="#151210"/>
+<circle cx="54" cy="35.5" r="1.7" fill="#151210"/>
+<path d="M43.5 46.5 Q48 49 52.5 46.5" stroke="#854f35" stroke-width="1.6" fill="none"/>
+<g class="croupier-deal-arm">
+<path d="M62 66 C72 62, 79 56, 83 50" stroke="#e5b38a" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+<circle cx="84" cy="49" r="4.5" fill="#e5b38a"/>
+<rect x="77" y="36" width="13" height="18" rx="2.5" fill="#fff" stroke="#f7cb6d" stroke-width="1.2" transform="rotate(14 83 45)"/>
+</g>
+</svg>
+</div>
+<div>
+<div class="croupier-role">Croupier dietro il Tavolo</div>
+<div id="bj-croupier-speech" class="croupier-speech">Buonasera Samuele, piazzi la puntata e si accomodi.</div>
+</div>
+</div>
+<div class="dealer-shoe-box">
+<div class="shoe-stack">VN</div>
+<span>Sabot 6 Mazzi</span>
+</div>
+</div>
+
+<div id="bj-felt" class="wood-rim">
+<div class="armrest-rim">
+<div class="felt-table">
+<div class="table-top-rack">
+<div class="chip-tray-slot" aria-hidden="true">
+<div class="rack-col"><span class="rack-disc" style="background:#dc3535"></span><span class="rack-disc" style="background:#dc3535"></span><span class="rack-disc" style="background:#dc3535"></span></div>
+<div class="rack-col"><span class="rack-disc" style="background:#27b36b"></span><span class="rack-disc" style="background:#27b36b"></span><span class="rack-disc" style="background:#27b36b"></span></div>
+<div class="rack-col"><span class="rack-disc" style="background:#1b1f24"></span><span class="rack-disc" style="background:#1b1f24"></span><span class="rack-disc" style="background:#1b1f24"></span></div>
+<div class="rack-col"><span class="rack-disc" style="background:#e5a93c"></span><span class="rack-disc" style="background:#e5a93c"></span><span class="rack-disc" style="background:#e5a93c"></span></div>
+</div>
+</div>
+
+<div class="table-rules-arc">BLACKJACK PAYS 3 TO 2 • DEALER MUST STAND ON ALL 17s • INSURANCE PAYS 2 TO 1</div>
+
+<div class="zone">
+<div class="zone-header">
+<span class="zone-label">Banco</span>
+<span id="bj-dealer-score" class="score-chip">Punti: ?</span>
+</div>
+<div id="bj-dealer-cards" class="cards-area"></div>
+</div>
+
+<div class="zone">
+<div class="zone-header">
+<span class="zone-label">Zona Giocatore</span>
+<span id="bj-hand-indicator" class="score-chip">In attesa</span>
+</div>
+<div class="table-player-row">
+<div class="bet-spot-wrap">
+<div class="bet-circle">
+<span class="bet-circle-label">Puntata</span>
+<div id="bj-chip-stack" class="chip-stack"></div>
+</div>
+<span id="bj-bet-display" class="bet-amount-tag">100</span>
+</div>
+<div id="bj-player-hands" class="bj-hands-grid"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="controls-panel">
+<div class="controls-row">
+<label for="bj-bet">Puntata:</label>
+<input id="bj-bet" type="number" min="10" step="10" value="100" oninput="renderChipStacks()" />
+<button type="button" class="chip-btn" onclick="addBet('bj-bet', 50)">+50</button>
+<button type="button" class="chip-btn" onclick="addBet('bj-bet', 250)">+250</button>
+<button type="button" class="chip-btn" onclick="addBet('bj-bet', 1000)">+1000</button>
+<button id="bj-deal" type="button" class="primary" onclick="bjDeal()">Distribuisci</button>
+</div>
+<div class="controls-row">
+<button id="bj-hit" type="button" onclick="bjHit()" disabled>Carta</button>
+<button id="bj-stand" type="button" onclick="bjStand()" disabled>Stai</button>
+<button id="bj-double" type="button" onclick="bjDouble()" disabled>Raddoppia</button>
+<button id="bj-split" type="button" onclick="bjSplit()" disabled>Dividi</button>
+</div>
+<div id="bj-status" class="status">Scegli la puntata e clicca su <strong>Distribuisci</strong>.</div>
+</div>
+</section>
+
+<!-- TEXAS HOLD'EM -->
+<section id="view-holdem" class="view">
+<div class="table-top-bar">
+<h2>Tavolo Texas Hold'em</h2>
+<button type="button" onclick="switchView('lobby')">← Torna alla Lobby</button>
+</div>
+
+<div class="dealer-backdrop-strip">
+<div class="dealer-side-left">
+<div id="he-croupier-fig" class="croupier-figure">
+<svg viewBox="0 0 96 96" aria-hidden="true">
+<ellipse cx="48" cy="88" rx="30" ry="5.5" fill="rgba(0,0,0,0.5)"/>
+<path d="M18 86 C20 65, 32 58, 48 58 C64 58, 76 65, 78 86 Z" fill="#1c221f" stroke="#e5a93c" stroke-width="1.3"/>
+<polygon points="48,58 38,86 58,86" fill="#f5f7f6"/>
+<rect x="43" y="50" width="10" height="10" rx="4" fill="#d99e74"/>
+<ellipse cx="48" cy="36" rx="14.5" ry="17" fill="#e6b289"/>
+<path d="M33.5 34 C33.5 18, 62.5 18, 62.5 34 C60 25, 53 23, 46 24 C39 25, 35 28, 33.5 34 Z" fill="#1e1714"/>
+<circle cx="42" cy="35.5" r="1.7" fill="#151210"/>
+<circle cx="54" cy="35.5" r="1.7" fill="#151210"/>
+<path d="M43.5 46.5 Q48 49 52.5 46.5" stroke="#854f35" stroke-width="1.6" fill="none"/>
+<g class="croupier-deal-arm">
+<path d="M62 66 C72 62, 79 56, 83 50" stroke="#e5b38a" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+<circle cx="84" cy="49" r="4.5" fill="#e5b38a"/>
+<rect x="77" y="36" width="13" height="18" rx="2.5" fill="#fff" stroke="#f7cb6d" stroke-width="1.2" transform="rotate(14 83 45)"/>
+</g>
+</svg>
+</div>
+<div>
+<div class="croupier-role">Croupier dietro il Tavolo</div>
+<div id="he-croupier-speech" class="croupier-speech">Pronto a servire le carte una alla volta sul panno.</div>
+</div>
+</div>
+<div class="dealer-shoe-box">
+<div class="shoe-stack">PK</div>
+<span>Sabot Poker</span>
+</div>
+</div>
+
+<div id="he-felt" class="wood-rim">
+<div class="armrest-rim">
+<div class="felt-table">
+<div class="table-top-rack">
+<div class="chip-tray-slot" aria-hidden="true">
+<div class="rack-col"><span class="rack-disc" style="background:#dc3535"></span><span class="rack-disc" style="background:#dc3535"></span></div>
+<div class="rack-col"><span class="rack-disc" style="background:#27b36b"></span><span class="rack-disc" style="background:#27b36b"></span></div>
+<div class="rack-col"><span class="rack-disc" style="background:#e5a93c"></span><span class="rack-disc" style="background:#e5a93c"></span></div>
+</div>
+</div>
+<div class="table-rules-arc">VELLUTO NERO • TEXAS HOLD'EM • FLOP • TURN • RIVER</div>
+
+<div class="zone">
+<div class="zone-header"><span class="zone-label">Carte Comuni</span><span id="he-street" class="score-chip">Preflop</span></div>
+<div id="he-board" class="cards-area"></div>
+</div>
+
+<div class="zone">
+<div class="zone-header"><span class="zone-label">La Tua Mano &amp; Fiches</span><span id="he-hand-eval" class="score-chip">2 Carte</span></div>
+<div class="table-player-row">
+<div class="bet-spot-wrap">
+<div class="bet-circle">
+<span class="bet-circle-label">Piatto</span>
+<div id="he-chip-stack" class="chip-stack"></div>
+</div>
+<span id="he-bet-display" class="bet-amount-tag">100</span>
+</div>
+<div id="he-player" class="cards-area"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="controls-panel">
+<div class="controls-row">
+<label for="he-bet">Puntata:</label>
+<input id="he-bet" type="number" min="10" step="10" value="100" oninput="renderChipStacks()" />
+<button id="he-deal" type="button" class="primary" onclick="heDeal()">Nuova Mano</button>
+<button id="he-next" type="button" onclick="heNextStreet()" disabled>Prossima Fase</button>
+<button id="he-showdown" type="button" onclick="heShowdown()" disabled>Vedi Mano</button>
+</div>
+<div id="he-status" class="status">Avvia una mano di Texas Hold'em.</div>
+</div>
+</section>
+
+<!-- VIDEO POKER -->
+<section id="view-poker" class="view">
+<div class="table-top-bar">
+<h2>Tavolo Video Poker</h2>
+<button type="button" onclick="switchView('lobby')">← Torna alla Lobby</button>
+</div>
+
+<div class="dealer-backdrop-strip">
+<div class="dealer-side-left">
+<div id="pk-croupier-fig" class="croupier-figure">
+<svg viewBox="0 0 96 96" aria-hidden="true">
+<ellipse cx="48" cy="88" rx="30" ry="5.5" fill="rgba(0,0,0,0.5)"/>
+<path d="M18 86 C20 65, 32 58, 48 58 C64 58, 76 65, 78 86 Z" fill="#1c221f" stroke="#e5a93c" stroke-width="1.3"/>
+<polygon points="48,58 38,86 58,86" fill="#f5f7f6"/>
+<rect x="43" y="50" width="10" height="10" rx="4" fill="#d99e74"/>
+<ellipse cx="48" cy="36" rx="14.5" ry="17" fill="#e6b289"/>
+<path d="M33.5 34 C33.5 18, 62.5 18, 62.5 34 C60 25, 53 23, 46 24 C39 25, 35 28, 33.5 34 Z" fill="#1e1714"/>
+<circle cx="42" cy="35.5" r="1.7" fill="#151210"/>
+<circle cx="54" cy="35.5" r="1.7" fill="#151210"/>
+<path d="M43.5 46.5 Q48 49 52.5 46.5" stroke="#854f35" stroke-width="1.6" fill="none"/>
+<g class="croupier-deal-arm">
+<path d="M62 66 C72 62, 79 56, 83 50" stroke="#e5b38a" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+<circle cx="84" cy="49" r="4.5" fill="#e5b38a"/>
+<rect x="77" y="36" width="13" height="18" rx="2.5" fill="#fff" stroke="#f7cb6d" stroke-width="1.2" transform="rotate(14 83 45)"/>
+</g>
+</svg>
+</div>
+<div>
+<div class="croupier-role">Croupier dietro il Tavolo</div>
+<div id="pk-croupier-speech" class="croupier-speech">Cinque carte servite una alla volta sul panno.</div>
+</div>
+</div>
+<div class="dealer-shoe-box">
+<div class="shoe-stack">VP</div>
+<span>Sabot Video Poker</span>
+</div>
+</div>
+
+<div id="pk-felt" class="wood-rim">
+<div class="armrest-rim">
+<div class="felt-table">
+<div class="table-top-rack">
+<div class="chip-tray-slot" aria-hidden="true">
+<div class="rack-col"><span class="rack-disc" style="background:#dc3535"></span><span class="rack-disc" style="background:#dc3535"></span></div>
+<div class="rack-col"><span class="rack-disc" style="background:#27b36b"></span><span class="rack-disc" style="background:#27b36b"></span></div>
+<div class="rack-col"><span class="rack-disc" style="background:#e5a93c"></span><span class="rack-disc" style="background:#e5a93c"></span></div>
+</div>
+</div>
+<div class="table-rules-arc">VELLUTO NERO • JACKS OR BETTER • TIENI E CAMBIA CARTE</div>
+
+<div class="zone">
+<div class="zone-header"><span class="zone-label">Mano &amp; Puntata</span><span id="pk-hand-label" class="score-chip">5 Carte</span></div>
+<div class="table-player-row">
+<div class="bet-spot-wrap">
+<div class="bet-circle">
+<span class="bet-circle-label">Puntata</span>
+<div id="pk-chip-stack" class="chip-stack"></div>
+</div>
+<span id="pk-bet-display" class="bet-amount-tag">100</span>
+</div>
+<div id="pk-cards" class="cards-area"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="controls-panel">
+<div class="controls-row">
+<label for="pk-bet">Puntata:</label>
+<input id="pk-bet" type="number" min="10" step="10" value="100" oninput="renderChipStacks()" />
+<button id="pk-deal" type="button" class="primary" onclick="pkDeal()">Nuova Mano</button>
+<button id="pk-draw" type="button" onclick="pkDraw()" disabled>Cambia Carte</button>
+</div>
+<div id="pk-status" class="status">Clicca su <strong>Nuova Mano</strong> per ricevere 5 carte.</div>
+</div>
+</section>
+
+<!-- STATISTICHE -->
+<section id="view-stats" class="view">
+<div class="table-top-bar">
+<h2>Statistiche Sessione</h2>
+<button type="button" onclick="switchView('lobby')">← Torna alla Lobby</button>
+</div>
+<div class="stats-grid">
+<div class="stat-card"><div>Mani Giocate</div><div id="st-hands" class="stat-val">0</div></div>
+<div class="stat-card"><div>Mani Vinte</div><div id="st-wins" class="stat-val">0</div></div>
+<div class="stat-card"><div>Fiches Attuali</div><div id="st-chips" class="stat-val">32.000</div></div>
+</div>
+</section>
+</main>
+
+<script>
+const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+const SUITS = [
+{ sym: "♠", red: false },
+{ sym: "♣", red: false },
+{ sym: "♥", red: true },
+{ sym: "♦", red: true }
+];
+
+let bankroll = 32000;
+let difficulty = "Medio";
+let handsPlayed = 0;
+let handsWon = 0;
+let deck = [];
+let isDealing = false;
+
+let bjDealer = [], bjHideDealer = true, bjHands = [], bjActiveHand = 0, bjRound = false;
+let heBet = 0, hePlayer = [], heDealer = [], heBoard = [], heStage = 0;
+let pkBet = 0, pkHand = [], pkHeld = [false, false, false, false, false], pkCanDraw = false;
+
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+function fmtNum(n) { return Number(n).toLocaleString("it-IT"); }
+
+function buildChipsForAmount(amount) {
+let rem = Math.max(0, Math.floor(amount));
+const chips = [];
+const denoms = [
+{ val: 1000, cls: "chip-gold", lbl: "1K" },
+{ val: 250, cls: "chip-slate", lbl: "250" },
+{ val: 100, cls: "chip-green", lbl: "100" },
+{ val: 50, cls: "chip-red", lbl: "50" },
+{ val: 10, cls: "chip-gold", lbl: "10" }
+];
+for (const d of denoms) {
+while (rem >= d.val && chips.length < 7) {
+chips.push(d);
+rem -= d.val;
+}
+}
+return chips;
+}
+
+function renderStackInto(stackId, dispId, amount) {
+const stackEl = document.getElementById(stackId);
+const dispEl = document.getElementById(dispId);
+if (!stackEl || !dispEl) return;
+dispEl.textContent = fmtNum(amount);
+stackEl.innerHTML = "";
+buildChipsForAmount(amount).forEach(c => {
+const div = document.createElement("div");
+div.className = "casino-chip " + c.cls;
+div.textContent = c.lbl;
+stackEl.appendChild(div);
+});
+}
+
+function renderChipStacks() {
+const bjActiveBet = bjRound ? bjHands.reduce((s, h) => s + h.bet, 0) : (Number(document.getElementById("bj-bet").value) || 0);
+renderStackInto("bj-chip-stack", "bj-bet-display", bjActiveBet);
+
+const heActiveBet = heStage > 0 ? heBet : (Number(document.getElementById("he-bet").value) || 0);
+renderStackInto("he-chip-stack", "he-bet-display", heActiveBet);
+
+const pkActiveBet = pkCanDraw ? pkBet : (Number(document.getElementById("pk-bet").value) || 0);
+renderStackInto("pk-chip-stack", "pk-bet-display", pkActiveBet);
+}
+
+function syncUI() {
+document.getElementById("bankroll").textContent = fmtNum(bankroll);
+document.getElementById("lobby-chips-txt").textContent = fmtNum(bankroll);
+document.getElementById("st-hands").textContent = handsPlayed;
+document.getElementById("st-wins").textContent = handsWon;
+document.getElementById("st-chips").textContent = fmtNum(bankroll);
+renderChipStacks();
+if (bjRound) updateBjButtons();
+}
+
+function topUpChips() { bankroll += 5000; syncUI(); }
+
+function setDifficulty(level) {
+difficulty = level;
+document.getElementById("diff-select").value = level;
+["Facile", "Medio", "Difficile"].forEach(d => {
+const card = document.getElementById("diff-" + d);
+card.classList.toggle("selected", d === level);
+card.querySelector(".diff-tag").textContent =
+d === level ? "Selezionato" : (d === "Facile" ? "Principiante" : d === "Difficile" ? "Pro" : "Standard");
+});
+}
+
+function switchView(view) {
+document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+document.querySelectorAll(".nav-link").forEach(b => b.classList.remove("active"));
+document.getElementById("view-" + view).classList.add("active");
+const navBtn = document.getElementById("nav-" + view);
+if (navBtn) navBtn.classList.add("active");
+renderChipStacks();
+}
+
+function addBet(inputId, amount) {
+const el = document.getElementById(inputId);
+el.value = Math.min(bankroll || 10, Math.max(10, (Number(el.value) || 0) + amount));
+renderChipStacks();
+}
+
+function animateSingleCard(prefix, msg, tx = 0, ty = 120) {
+const fig = document.getElementById(prefix + "-croupier-fig");
+const speech = document.getElementById(prefix + "-croupier-speech");
+const felt = document.getElementById(prefix + "-felt").querySelector(".felt-table");
+if (msg) speech.textContent = msg;
+
+fig.classList.remove("dealing");
+void fig.offsetWidth;
+fig.classList.add("dealing");
+
+const flyer = document.createElement("div");
+flyer.className = "flying-card";
+flyer.style.setProperty("--tx", tx + "px");
+flyer.style.setProperty("--ty", ty + "px");
+felt.appendChild(flyer);
+setTimeout(() => flyer.remove(), 390);
+}
+
+function createDeck() {
+const d = [];
+for (const s of SUITS) {
+for (let i = 0; i < RANKS.length; i++) {
+d.push({ rank: RANKS[i], valueIndex: i + 2, suit: s.sym, red: s.red });
+}
+}
+for (let i = d.length - 1; i > 0; i--) {
+const j = Math.floor(Math.random() * (i + 1));
+[d[i], d[j]] = [d[j], d[i]];
+}
+return d;
+}
+
+function drawCard() {
+if (deck.length === 0) deck = createDeck();
+return deck.pop();
+}
+
+function renderCardEl(card, hidden = false, extra = "") {
+const el = document.createElement("div");
+if (hidden) {
+el.className = "card back " + extra;
+el.textContent = "VN";
+return el;
+}
+el.className = "card" + (card.red ? " red" : "") + (extra ? " " + extra : "");
+el.innerHTML = `<span>${card.rank}${card.suit}</span><span style="align-self:center;font-size:1.4rem">${card.suit}</span><span style="align-self:flex-end;transform:rotate(180deg)">${card.rank}${card.suit}</span>`;
+return el;
+}
+
+function setStatus(id, html, type = "") {
+const el = document.getElementById(id);
+el.innerHTML = html;
+el.className = "status" + (type ? " " + type : "");
+}
+
+// --- BLACKJACK (DISTRIBUZIONE UNA CARTA ALLA VOLTA) ---
+function bjScore(hand) {
+let total = 0, aces = 0;
+for (const c of hand) {
+if (c.rank === "A") { total += 11; aces++; }
+else if (["K", "Q", "J", "10"].includes(c.rank)) total += 10;
+else total += Number(c.rank);
+}
+while (total > 21 && aces > 0) { total -= 10; aces--; }
+return total;
+}
+
+function pairVal(c) { return ["K", "Q", "J", "10"].includes(c.rank) ? 10 : c.rank; }
+
+function canSplit() {
+if (!bjRound || isDealing) return false;
+const h = bjHands[bjActiveHand];
+if (!h || h.done || h.cards.length !== 2 || bjHands.length >= 2) return false;
+if (bankroll < h.bet) return false;
+return pairVal(h.cards[0]) === pairVal(h.cards[1]);
+}
+
+function updateBjButtons() {
+const h = bjHands[bjActiveHand];
+const active = bjRound && !isDealing && h && !h.done;
+document.getElementById("bj-deal").disabled = bjRound || isDealing;
+document.getElementById("bj-hit").disabled = !active;
+document.getElementById("bj-stand").disabled = !active;
+document.getElementById("bj-double").disabled = !active || h.cards.length !== 2 || bankroll < h.bet;
+document.getElementById("bj-split").disabled = !canSplit();
+}
+
+function renderBj() {
+const dBox = document.getElementById("bj-dealer-cards");
+dBox.innerHTML = "";
+bjDealer.forEach((c, i) => dBox.appendChild(renderCardEl(c, bjHideDealer && i === 1)));
+document.getElementById("bj-dealer-score").textContent = bjHideDealer ? "Punti: ?" : "Punti: " + bjScore(bjDealer);
+
+const pBox = document.getElementById("bj-player-hands");
+pBox.innerHTML = "";
+bjHands.forEach((h, idx) => {
+const box = document.createElement("div");
+box.className = "hand-box" + (bjRound && idx === bjActiveHand && !h.done ? " active-hand" : "");
+const title = document.createElement("div");
+title.className = "zone-header";
+title.innerHTML = `<span class="zone-label">${bjHands.length > 1 ? "Mano " + (idx + 1) : "Mano"} (${fmtNum(h.bet)})</span><span class="score-chip">Punti: ${bjScore(h.cards)}</span>`;
+const row = document.createElement("div");
+row.className = "cards-area";
+h.cards.forEach(c => row.appendChild(renderCardEl(c, false)));
+box.appendChild(title);
+box.appendChild(row);
+pBox.appendChild(box);
+});
+
+document.getElementById("bj-hand-indicator").textContent =
+bjRound ? (bjHands.length > 1 ? `Mano ${bjActiveHand + 1} di ${bjHands.length}` : "In gioco") : "Pronto";
+updateBjButtons();
+renderChipStacks();
+}
+
+async function bjDeal() {
+if (isDealing) return;
+const bet = Number(document.getElementById("bj-bet").value);
+if (!bet || bet < 10 || bet > bankroll) {
+setStatus("bj-status", "Puntata non valida.", "lose");
+return;
+}
+isDealing = true;
+bjRound = true;
+bankroll -= bet;
+deck = createDeck();
+bjDealer = [];
+bjHideDealer = true;
+bjHands = [{ cards: [], bet, done: false }];
+bjActiveHand = 0;
+syncUI();
+renderBj();
+
+animateSingleCard("bj", "Prima carta al giocatore...", -30, 165);
+await sleep(220);
+bjHands[0].cards.push(drawCard());
+renderBj();
+
+animateSingleCard("bj", "Prima carta al banco...", -60, 75);
+await sleep(220);
+bjDealer.push(drawCard());
+renderBj();
+
+animateSingleCard("bj", "Seconda carta al giocatore...", 30, 165);
+await sleep(220);
+bjHands[0].cards.push(drawCard());
+renderBj();
+
+animateSingleCard("bj", "Carta coperta al banco...", 40, 75);
+await sleep(220);
+bjDealer.push(drawCard());
+isDealing = false;
+renderBj();
+
+if (bjScore(bjHands[0].cards) === 21) {
+bjHands[0].done = true;
+await bjFinish();
+} else if (canSplit()) {
+setStatus("bj-status", "Coppia servita! Puoi usare <strong>Dividi</strong> oppure <strong>Carta</strong>.");
+} else {
+setStatus("bj-status", "Tocca a te: scegli <strong>Carta</strong>, <strong>Stai</strong> o <strong>Raddoppia</strong>.");
+}
+}
+
+async function bjSplit() {
+if (!canSplit() || isDealing) return;
+isDealing = true;
+const cur = bjHands[bjActiveHand];
+bankroll -= cur.bet;
+const a = cur.cards[0], b = cur.cards[1];
+bjHands = [{ cards: [a], bet: cur.bet, done: false }, { cards: [b], bet: cur.bet, done: false }];
+bjActiveHand = 0;
+syncUI();
+renderBj();
+
+animateSingleCard("bj", "Servo la seconda carta sulla Mano 1...", -75, 165);
+await sleep(230);
+bjHands[0].cards.push(drawCard());
+renderBj();
+
+animateSingleCard("bj", "Servo la seconda carta sulla Mano 2...", 65, 165);
+await sleep(230);
+bjHands[1].cards.push(drawCard());
+isDealing = false;
+renderBj();
+setStatus("bj-status", "Mano divisa! Gioca prima la <strong>Mano 1</strong>.");
+}
+
+async function bjHit() {
+if (!bjRound || isDealing) return;
+isDealing = true;
+updateBjButtons();
+const h = bjHands[bjActiveHand];
+animateSingleCard("bj", "Chiede carta... ecco la carta.", 20, 165);
+await sleep(230);
+const c = drawCard();
+h.cards.push(c);
+isDealing = false;
+renderBj();
+document.getElementById("bj-croupier-speech").textContent = `Servita ${c.rank}${c.suit} (${bjScore(h.cards)} punti).`;
+if (bjScore(h.cards) >= 21) {
+h.done = true;
+await bjNextOrFinish();
+}
+}
+
+async function bjDouble() {
+if (!bjRound || isDealing) return;
+const h = bjHands[bjActiveHand];
+if (h.cards.length !== 2 || bankroll < h.bet) return;
+isDealing = true;
+bankroll -= h.bet;
+h.bet *= 2;
+syncUI();
+animateSingleCard("bj", "Raddoppio servito...", 35, 165);
+await sleep(240);
+const c = drawCard();
+h.cards.push(c);
+h.done = true;
+isDealing = false;
+renderBj();
+await bjNextOrFinish();
+}
+
+async function bjStand() {
+if (!bjRound || isDealing) return;
+bjHands[bjActiveHand].done = true;
+document.getElementById("bj-croupier-speech").textContent = "Mano chiusa.";
+await bjNextOrFinish();
+}
+
+async function bjNextOrFinish() {
+const next = bjHands.findIndex(h => !h.done);
+if (next !== -1) {
+bjActiveHand = next;
+renderBj();
+setStatus("bj-status", `Ora tocca alla <strong>Mano ${next + 1}</strong>.`);
+return;
+}
+await bjFinish();
+}
+
+async function bjFinish() {
+isDealing = true;
+bjRound = false;
+updateBjButtons();
+bjHideDealer = false;
+renderBj();
+document.getElementById("bj-croupier-speech").textContent = "Scopro la carta del banco...";
+await sleep(260);
+
+const standTarget = difficulty === "Difficile" ? 18 : 17;
+if (bjHands.some(h => bjScore(h.cards) <= 21)) {
+while (bjScore(bjDealer) < standTarget) {
+animateSingleCard("bj", "Il banco pesca una carta...", 30, 75);
+await sleep(240);
+bjDealer.push(drawCard());
+renderBj();
+}
+}
+
+isDealing = false;
+const d = bjScore(bjDealer);
+let ret = 0, anyWin = false;
+handsPlayed++;
+bjHands.forEach(h => {
+const p = bjScore(h.cards);
+if (p > 21) return;
+if (d > 21 || p > d) { ret += h.bet * 2; anyWin = true; }
+else if (p === d) { ret += h.bet; }
+});
+if (anyWin) handsWon++;
+bankroll += ret;
+syncUI();
+renderBj();
+document.getElementById("bj-croupier-speech").textContent = `Banco a ${d}. Mano conclusa.`;
+setStatus("bj-status", `Banco a <strong>${d}</strong> — Restituzione totale: <strong>${fmtNum(ret)}</strong> fiches.`, anyWin ? "win" : "");
+}
+
+// --- TEXAS HOLD'EM (DISTRIBUZIONE UNA CARTA ALLA VOLTA) ---
+async function heDeal() {
+if (isDealing) return;
+const bet = Number(document.getElementById("he-bet").value);
+if (!bet || bet < 10 || bet > bankroll) {
+setStatus("he-status", "Puntata non valida.", "lose");
+return;
+}
+isDealing = true;
+bankroll -= bet;
+heBet = bet;
+deck = createDeck();
+hePlayer = [];
+heDealer = [];
+heBoard = [];
+heStage = 1;
+document.getElementById("he-deal").disabled = true;
+document.getElementById("he-next").disabled = true;
+document.getElementById("he-showdown").disabled = true;
+syncUI();
+renderHe();
+
+for (let i = 0; i < 2; i++) {
+animateSingleCard("he", `Servo carta ${i + 1} al giocatore...`, i === 0 ? -30 : 25, 165);
+await sleep(210);
+hePlayer.push(drawCard());
+heDealer.push(drawCard());
+renderHe();
+}
+
+isDealing = false;
+document.getElementById("he-next").disabled = false;
+document.getElementById("he-showdown").disabled = false;
+setStatus("he-status", "Preflop servito. Clicca su <strong>Prossima Fase</strong> o <strong>Vedi Mano</strong>.");
+}
+
+async function heNextStreet() {
+if (isDealing) return;
+isDealing = true;
+document.getElementById("he-next").disabled = true;
+if (heStage === 1) {
+for (let i = 0; i < 3; i++) {
+animateSingleCard("he", `Flop: carta ${i + 1} sul tavolo...`, (i - 1) * 45, 70);
+await sleep(210);
+heBoard.push(drawCard());
+renderHe();
+}
+heStage = 2;
+} else if (heStage === 2) {
+animateSingleCard("he", "Turn sul tavolo...", 45, 70);
+await sleep(220);
+heBoard.push(drawCard());
+renderHe();
+heStage = 3;
+} else if (heStage === 3) {
+animateSingleCard("he", "River sul tavolo...", 85, 70);
+await sleep(220);
+heBoard.push(drawCard());
+renderHe();
+heStage = 4;
+}
+isDealing = false;
+renderHe();
+if (heStage < 4) document.getElementById("he-next").disabled = false;
+}
+
+function handRankScore(cards) {
+const vals = cards.map(c => c.valueIndex).sort((a, b) => b - a);
+const counts = {};
+cards.forEach(c => counts[c.valueIndex] = (counts[c.valueIndex] || 0) + 1);
+const maxFreq = Math.max(...Object.values(counts));
+return maxFreq * 100 + (vals[0] || 0);
+}
+
+async function heShowdown() {
+if (isDealing) return;
+isDealing = true;
+while (heBoard.length < 5) {
+animateSingleCard("he", "Completo il board...", 60, 70);
+await sleep(180);
+heBoard.push(drawCard());
+renderHe();
+}
+isDealing = false;
+heStage = 5;
+document.getElementById("he-deal").disabled = false;
+document.getElementById("he-next").disabled = true;
+document.getElementById("he-showdown").disabled = true;
+renderHe();
+handsPlayed++;
+const pScore = handRankScore([...hePlayer, ...heBoard]);
+const dScore = handRankScore([...heDealer, ...heBoard]);
+if (pScore >= dScore) {
+const pay = heBet * 2;
+bankroll += pay;
+handsWon++;
+syncUI();
+document.getElementById("he-croupier-speech").textContent = "Piatto aggiudicato al giocatore.";
+setStatus("he-status", `Hai vinto <strong>${fmtNum(pay)}</strong> fiches al showdown!`, "win");
+} else {
+syncUI();
+document.getElementById("he-croupier-speech").textContent = "Il banco chiude la mano migliore.";
+setStatus("he-status", "Il banco vince questo piatto.", "lose");
+}
+}
+
+function renderHe() {
+const bBox = document.getElementById("he-board");
+const pBox = document.getElementById("he-player");
+bBox.innerHTML = "";
+pBox.innerHTML = "";
+heBoard.forEach(c => bBox.appendChild(renderCardEl(c, false)));
+hePlayer.forEach(c => pBox.appendChild(renderCardEl(c, false)));
+const names = ["In attesa", "Preflop", "Flop", "Turn", "River", "Showdown"];
+document.getElementById("he-street").textContent = names[heStage] || "Tavolo";
+renderChipStacks();
+}
+
+// --- VIDEO POKER (DISTRIBUZIONE UNA CARTA ALLA VOLTA) ---
+function eval5(hand) {
+const counts = {}, suits = {};
+hand.forEach(c => {
+counts[c.valueIndex] = (counts[c.valueIndex] || 0) + 1;
+suits[c.suit] = (suits[c.suit] || 0) + 1;
+});
+const freq = Object.values(counts).sort((a, b) => b - a);
+const isFlush = Object.values(suits).some(n => n === 5);
+if (isFlush && freq[0] === 1) return { name: "Colore", mult: 6 };
+if (freq[0] === 4) return { name: "Poker", mult: 25 };
+if (freq[0] === 3 && freq[1] === 2) return { name: "Full", mult: 9 };
+if (freq[0] === 3) return { name: "Tris", mult: 3 };
+if (freq[0] === 2 && freq[1] === 2) return { name: "Doppia Coppia", mult: 2 };
+if (freq[0] === 2) {
+const pairVal = Number(Object.keys(counts).find(k => counts[k] === 2));
+if (pairVal >= 11) return { name: "Coppia Alta (J+)", mult: 1 };
+}
+return { name: "Nessun Punto", mult: 0 };
+}
+
+function renderPk() {
+const box = document.getElementById("pk-cards");
+box.innerHTML = "";
+pkHand.forEach((c, i) => {
+const wrap = document.createElement("div");
+wrap.className = "poker-card-wrap";
+const el = renderCardEl(c, false, pkHeld[i] ? "held-card" : "");
+if (pkCanDraw && !isDealing) {
+el.style.cursor = "pointer";
+el.onclick = () => { pkHeld[i] = !pkHeld[i]; renderPk(); };
+}
+const badge = document.createElement("span");
+badge.className = "hold-badge" + (pkHeld[i] ? " held" : "");
+badge.textContent = pkHeld[i] ? "TIENI" : "CAMBIA";
+wrap.appendChild(el);
+wrap.appendChild(badge);
+box.appendChild(wrap);
+});
+renderChipStacks();
+}
+
+async function pkDeal() {
+if (isDealing) return;
+const bet = Number(document.getElementById("pk-bet").value);
+if (!bet || bet < 10 || bet > bankroll) {
+setStatus("pk-status", "Puntata non valida.", "lose");
+return;
+}
+isDealing = true;
+bankroll -= bet;
+pkBet = bet;
+deck = createDeck();
+pkHand = [];
+pkHeld = [false, false, false, false, false];
+pkCanDraw = false;
+document.getElementById("pk-deal").disabled = true;
+document.getElementById("pk-draw").disabled = true;
+syncUI();
+renderPk();
+
+for (let i = 0; i < 5; i++) {
+animateSingleCard("pk", `Servo carta ${i + 1} di 5...`, (i - 2) * 55, 145);
+await sleep(175);
+pkHand.push(drawCard());
+renderPk();
+}
+
+isDealing = false;
+pkCanDraw = true;
+document.getElementById("pk-draw").disabled = false;
+document.getElementById("pk-croupier-speech").textContent = "Cinque carte servite. Tocchi quelle da tenere.";
+setStatus("pk-status", "Seleziona le carte da tenere e premi <strong>Cambia Carte</strong>.");
+}
+
+async function pkDraw() {
+if (!pkCanDraw || isDealing) return;
+isDealing = true;
+pkCanDraw = false;
+document.getElementById("pk-draw").disabled = true;
+
+for (let i = 0; i < 5; i++) {
+if (!pkHeld[i]) {
+animateSingleCard("pk", `Sostituisco carta ${i + 1}...`, (i - 2) * 55, 145);
+await sleep(180);
+pkHand[i] = drawCard();
+renderPk();
+}
+}
+
+isDealing = false;
+document.getElementById("pk-deal").disabled = false;
+renderPk();
+handsPlayed++;
+const res = eval5(pkHand);
+document.getElementById("pk-hand-label").textContent = res.name;
+if (res.mult > 0) {
+const pay = pkBet * (res.mult + 1);
+bankroll += pay;
+handsWon++;
+syncUI();
+document.getElementById("pk-croupier-speech").textContent = `Punto chiuso: ${res.name}!`;
+setStatus("pk-status", `<strong>${res.name}</strong> — Vinci <strong>${fmtNum(pay)}</strong> fiches!`, "win");
+} else {
+syncUI();
+document.getElementById("pk-croupier-speech").textContent = "Carte sostituite. Nessun punto vincente.";
+setStatus("pk-status", "Nessun punto vincente in questa mano.", "lose");
+}
+}
+
+syncUI();
+</script>
+</body>
+</html>
