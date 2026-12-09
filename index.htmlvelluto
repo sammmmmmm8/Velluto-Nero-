@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suite Carte, Poker, Blackjack &amp; Video Poker</title>
+  <style>
+    :root {
+      --bg-main: #07130e;
+      --bg-panel: #0d1f18;
+      --bg-card: #122920;
+      --bg-input: #091711;
+      --border: #1e4234;
+      --border-gold: rgba(242, 193, 78, 0.45);
+      --text: #eef6f2;
+      --text-muted: #9ab5a8;
+      --gold: #f2c14e;
+      --gold-soft: rgba(242, 193, 78, 0.14);
+      --green: #38d989;
+      --green-soft: rgba(56, 217, 137, 0.15);
+      --red: #ff5c6c;
+      --red-soft: rgba(255, 92, 108, 0.15);
+      --card-light: #fbfdfb;
+      --card-ink: #111815;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(28, 99, 68, 0.42), transparent 55%),
+        var(--bg-main);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 22px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--gold);
+      letter-spacing: 0.2px;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--gold-soft);
+      color: var(--gold);
+      border: 1px solid var(--border-gold);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: var(--border-gold);
+    }
+
+    .tab-btn.active {
+      background: var(--gold);
+      color: #0b1611;
+      border-color: var(--gold);
+    }
+
+    .panel {
+      display: none;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+
+    .box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .box h2,
+    .box h3 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      color: var(--gold);
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    button {
+      font-family: var(--sans);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #173428;
+      color: var(--text);
+      padding: 8px 13px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--gold);
+    }
+
+    button.primary {
+      background: var(--gold);
+      color: #0b1611;
+      border-color: var(--gold);
+    }
+
+    button.good {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(56, 217, 137, 0.45);
+    }
+
+    button.warn {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: rgba(255, 92, 108, 0.45);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    select,
+    input[type="number"],
+    input[type="text"] {
+      font-family: var(--sans);
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+    }
+
+    .cards-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-height: 94px;
+      align-items: center;
+      padding: 8px 0;
+    }
+
+    .playing-card {
+      width: 64px;
+      height: 90px;
+      border-radius: 8px;
+      background: var(--card-light);
+      color: var(--card-ink);
+      border: 2px solid #d4dfd9;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 7px;
+      font-weight: 700;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+      user-select: none;
+    }
+
+    .playing-card.red {
+      color: #c92a37;
+    }
+
+    .playing-card.hold {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px var(--gold), 0 8px 18px rgba(0, 0, 0, 0.45);
+      transform: translateY(-4px);
+    }
+
+    .playing-card .top {
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .playing-card .center {
+      font-size: 1.45rem;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .playing-card .bot {
+      font-size: 0.8rem;
+      text-align: right;
+      line-height: 1;
+      opacity: 0.8;
+    }
+
+    .hold-tag {
+      display: block;
+      margin-top: 5px;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .result-banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: var(--bg-input);
+      border-left: 4px solid var(--gold);
+    }
+
+    .result-banner strong {
+      color: var(--gold);
+      font-size: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    th {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    pre,
+    textarea {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      background: var(--bg-input);
+      color: #d8efe4;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+    }
+
+    textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+
+    pre {
+      max-height: 360px;
+    }
+
+    .pill-ok {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .pill-bad {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .vp-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Suite Carte: Poker, Equity, Blackjack &amp; Video Poker</h1>
+        <p>Applicazione HTML autonoma in italiano — pronta per GitHub e GitHub Pages</p>
+      </div>
+      <div class="badge-row">
+        <span class="badge">5–7 Carte Evaluator</span>
+        <span class="badge">Monte Carlo Equity</span>
+        <span class="badge">Blackjack Advisor</span>
+        <span class="badge">Jacks or Better</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Sezioni applicazione">
+      <button class="tab-btn active" data-tab="poker">1. Valutatore Mani (5–7)</button>
+      <button class="tab-btn" data-tab="equity">2. Equity Hold'em</button>
+      <button class="tab-btn" data-tab="blackjack">3. Blackjack Advisor</button>
+      <button class="tab-btn" data-tab="videopoker">4. Video Poker</button>
+      <button class="tab-btn" data-tab="code">5. Codice &amp; Console</button>
+    </nav>
+
+    <!-- 1. VALUTATORE MANI -->
+    <section id="tab-poker" class="panel active">
+      <div class="grid-2">
+        <div class="box">
+          <h2>Mano da valutare (5–7 carte)</h2>
+          <p class="muted">Aggiungi carte dal mazzo oppure genera una mano casuale o una combinazione d'esempio.</p>
+          <div class="controls">
+            <select id="pk-rank" aria-label="Valore carta"></select>
+            <select id="pk-suit" aria-label="Seme carta"></select>
+            <button id="pk-add" class="primary">Aggiungi</button>
+            <button id="pk-random">Casuale (7 carte)</button>
+            <button id="pk-royal">Scala reale</button>
+            <button id="pk-clear" class="warn">Svuota</button>
+          </div>
+          <div id="pk-cards" class="cards-row"></div>
+          <div id="pk-result" class="result-banner"></div>
+        </div>
+
+        <div class="box">
+          <h3>Gerarchia punti (da più alto a più basso)</h3>
+          <table>
+            <thead>
+              <tr><th>#</th><th>Punto</th><th>Note</th></tr>
+            </thead>
+            <tbody id="pk-ranks-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. EQUITY HOLD'EM -->
+    <section id="tab-equity" class="panel">
+      <div class="grid-2">
+        <div class="box">
+          <h2>Calcolatore Equity Texas Hold'em</h2>
+          <p class="muted">Simula l'equity contro 1–8 avversari tramite metodo Monte Carlo sulle carte rimanenti.</p>
+          <div class="controls">
+            <label>Avversari: <input id="eq-opp" type="number" min="1" max="8" value="1" style="width:68px" /></label>
+            <label>Iterazioni: <input id="eq-iters" type="number" min="50" max="5000" step="50" value="400" style="width:92px" /></label>
+            <button id="eq-deal" class="primary">Nuova mano &amp; Board</button>
+            <button id="eq-run" class="good">Calcola Equity</button>
+          </div>
+          <h3>Le tue carte (Hole)</h3>
+          <div id="eq-hole" class="cards-row"></div>
+          <h3>Board (0–5 carte comuni)</h3>
+          <div class="controls">
+            <button id="eq-flop">Flop (3)</button>
+            <button id="eq-turn">Turn (4)</button>
+            <button id="eq-river">River (5)</button>
+          </div>
+          <div id="eq-board" class="cards-row"></div>
+          <div id="eq-result" class="result-banner"></div>
+        </div>
+
+        <div class="box">
+          <h3>Come funziona la simulazione</h3>
+          <p class="muted">
+            Per ogni iterazione vengono pescate casualmente le carte mancanti del board e 2 carte per ciascun avversario.
+            I pareggi dividono equamente il piatto (<code>1 / (pareggi + 1)</code>).
+          </p>
+          <p class="muted">
+            Usa più iterazioni (es. 1000–3000) per ridurre la varianza statistica del risultato.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BLACKJACK ADVISOR -->
+    <section id="tab-blackjack" class="panel">
+      <div class="grid-2">
+        <div class="box">
+          <h2>Blackjack Advisor &amp; Simulatore</h2>
+          <p class="muted">Strategia base per mani morbide (soft), rigide (hard) e raddoppio (double).</p>
+          <div class="controls">
+            <button id="bj-new" class="primary">Nuova mano</button>
+            <button id="bj-hit" class="good">Chiedi carta (Hit)</button>
+            <button id="bj-stand">Stai (Stand)</button>
+            <button id="bj-double">Raddoppia (Double)</button>
+            <label><input id="bj-candbl" type="checkbox" checked /> Raddoppio consentito</label>
+          </div>
+          <h3>Carta scoperta del banco</h3>
+          <div id="bj-dealer" class="cards-row"></div>
+          <h3>Tua mano</h3>
+          <div id="bj-player" class="cards-row"></div>
+          <div id="bj-result" class="result-banner"></div>
+        </div>
+
+        <div class="box">
+          <h3>Dettaglio punteggio &amp; consiglio</h3>
+          <div id="bj-advice-box" class="result-banner"></div>
+          <p id="bj-status" class="muted" style="margin-top:12px;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. VIDEO POKER -->
+    <section id="tab-videopoker" class="panel">
+      <div class="grid-2">
+        <div class="box">
+          <h2>Video Poker — Jacks or Better</h2>
+          <p class="muted">Clicca sulle carte per tenerle (HOLD) oppure applica il suggerimento EV e pesca il cambio (DRAW).</p>
+          <div class="controls">
+            <label>Monete (1–5):
+              <select id="vp-coins">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5" selected>5 (Royal 800x)</option>
+              </select>
+            </label>
+            <button id="vp-deal" class="primary">Nuova mano</button>
+            <button id="vp-best">Usa consiglio EV</button>
+            <button id="vp-draw" class="good">Pesca / Cambia (Draw)</button>
+          </div>
+          <div id="vp-hand" class="cards-row"></div>
+          <div id="vp-result" class="result-banner"></div>
+        </div>
+
+        <div class="box">
+          <h3>Tabella pagamenti (moltiplicatori)</h3>
+          <table>
+            <thead>
+              <tr><th>Combinazione</th><th>Base</th><th>Attuale</th></tr>
+            </thead>
+            <tbody id="vp-paytable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CODICE & CONSOLE -->
+    <section id="tab-code" class="panel">
+      <div class="grid-2">
+        <div class="box">
+          <h2>Console Test &amp; Modulo JS</h2>
+          <p class="muted">Esegui espressioni JavaScript direttamente sulle funzioni del modulo (es. <code>bjValue([ { rank: 14, suit: "S" }, { rank: 6, suit: "H" } ])</code>).</p>
+          <textarea id="eval-input">evaluate([
+  { rank: 14, suit: "S" },
+  { rank: 13, suit: "S" },
+  { rank: 12, suit: "S" },
+  { rank: 11, suit: "S" },
+  { rank: 10, suit: "S" }
+])</textarea>
+          <div class="controls">
+            <button id="eval-run" class="primary">Esegui codice</button>
+            <button id="run-tests" class="good">Lancia test automatici</button>
+            <button id="copy-mod">Copia modulo JS</button>
+          </div>
+          <pre id="eval-output">Pronto.</pre>
+        </div>
+
+        <div class="box">
+          <h3>Sorgente modulo carte &amp; motori</h3>
+          <pre id="source-view"></pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // MODULO CARTE, POKER, EQUITY, BLACKJACK & VIDEO POKER
+    // =========================================================================
+    const SUITS = ["S", "H", "D", "C"];
+    const SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" };
+    const SUIT_NAME_IT = { S: "Picche", H: "Cuori", D: "Quadri", C: "Fiori" };
+    const isRed = (c) => c.suit === "H" || c.suit === "D";
+
+    function rankLabel(r) {
+      if (r <= 10) return String(r);
+      return ({ 11: "J", 12: "Q", 13: "K", 14: "A" })[r];
+    }
+
+    const cardLabel = (c) => `${rankLabel(c.rank)}${SUIT_SYMBOL[c.suit]}`;
+
+    function newDeck(decks = 1) {
+      const out = [];
+      for (let d = 0; d < decks; d++) {
+        for (const suit of SUITS) {
+          for (let rank = 2; rank <= 14; rank++) {
+            out.push({ rank, suit });
+          }
+        }
+      }
+      return out;
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    const HAND_NAMES = [
+      "Carta alta",
+      "Coppia",
+      "Doppia coppia",
+      "Tris",
+      "Scala",
+      "Colore",
+      "Full",
+      "Poker",
+      "Scala colore",
+      "Scala reale",
+    ];
+
+    const B = 15;
+    function eval5(cards) {
+      const counts = new Map();
+      for (const c of cards) counts.set(c.rank, (counts.get(c.rank) ?? 0) + 1);
+      const groups = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+      const flush = cards.every((c) => c.suit === cards[0].suit);
+      const uniq = [...counts.keys()].sort((a, b) => b - a);
+      let straightHigh = 0;
+      if (uniq.length === 5) {
+        if (uniq[0] - uniq[4] === 4) straightHigh = uniq[0];
+        else if (uniq[0] === 14 && uniq[1] === 5) straightHigh = 5;
+      }
+      let cat;
+      let ties;
+      if (straightHigh && flush) {
+        cat = 8;
+        ties = [straightHigh];
+      } else if (groups[0][1] === 4) {
+        cat = 7;
+        ties = [groups[0][0], groups[1][0]];
+      } else if (groups[0][1] === 3 && groups[1][1] === 2) {
+        cat = 6;
+        ties = [groups[0][0], groups[1][0]];
+      } else if (flush) {
+        cat = 5;
+        ties = uniq;
+      } else if (straightHigh) {
+        cat = 4;
+        ties = [straightHigh];
+      } else if (groups[0][1] === 3) {
+        cat = 3;
+        ties = groups.map((g) => g[0]);
+      } else if (groups[0][1] === 2 && groups[1][1] === 2) {
+        cat = 2;
+        ties = groups.map((g) => g[0]);
+      } else if (groups[0][1] === 2) {
+        cat = 1;
+        ties = groups.map((g) => g[0]);
+      } else {
+        cat = 0;
+        ties = uniq;
+      }
+      let score = cat;
+      for (let i = 0; i < 5; i++) score = score * B + (ties[i] ?? 0);
+      const name = cat === 8 && straightHigh === 14 ? HAND_NAMES[9] : HAND_NAMES[cat];
+      return { score, category: cat, name };
+    }
+
+    function evaluate(cards) {
+      if (cards.length <= 5) return eval5(cards);
+      let best = null;
+      const n = cards.length;
+      const consider = (five) => {
+        const v = eval5(five);
+        if (!best || v.score > best.score) best = v;
+      };
+      if (n === 6) {
+        for (let a = 0; a < 6; a++) consider(cards.filter((_, i) => i !== a));
+      } else {
+        for (let a = 0; a < n; a++) {
+          for (let b = a + 1; b < n; b++) {
+            consider(cards.filter((_, i) => i !== a && i !== b));
+          }
+        }
+      }
+      return best;
+    }
+
+    const sameCard = (a, b) => a.rank === b.rank && a.suit === b.suit;
+    function remainingDeck(known) {
+      return newDeck().filter((c) => !known.some((k) => sameCard(k, c)));
+    }
+
+    function equity(hole, board, opponents, iters = 200) {
+      if (opponents <= 0) return 1;
+      const deck = remainingDeck([...hole, ...board]);
+      const need = opponents * 2 + (5 - board.length);
+      let total = 0;
+      for (let it = 0; it < iters; it++) {
+        for (let i = 0; i < need; i++) {
+          const j = i + Math.floor(Math.random() * (deck.length - i));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        const fullBoard = board.concat(deck.slice(opponents * 2, need));
+        const mine = evaluate(hole.concat(fullBoard)).score;
+        let ties = 0;
+        let lost = false;
+        for (let o = 0; o < opponents; o++) {
+          const s = evaluate([deck[o * 2], deck[o * 2 + 1], ...fullBoard]).score;
+          if (s > mine) {
+            lost = true;
+            break;
+          }
+          if (s === mine) ties++;
+        }
+        if (!lost) total += 1 / (ties + 1);
+      }
+      return total / iters;
+    }
+
+    function bjValue(cards) {
+      let total = 0;
+      let aces = 0;
+      for (const c of cards) {
+        if (c.rank === 14) {
+          aces++;
+          total += 11;
+        } else {
+          total += Math.min(c.rank, 10);
+        }
+      }
+      while (total > 21 && aces > 0) {
+        total -= 10;
+        aces--;
+      }
+      return { total, soft: aces > 0 };
+    }
+
+    const isBlackjack = (cards) => cards.length === 2 && bjValue(cards).total === 21;
+
+    function bjAdvice(player, dealerUp, canDouble) {
+      const { total, soft } = bjValue(player);
+      const d = dealerUp.rank === 14 ? 11 : Math.min(dealerUp.rank, 10);
+      const weak = d >= 2 && d <= 6;
+      const dbl = (why) =>
+        canDouble
+          ? { move: "double", reason: why }
+          : { move: "hit", reason: why.replace("Raddoppia", "Chiedi carta") };
+      if (soft) {
+        if (total >= 19) return { move: "stand", reason: `Hai ${total} morbido: è un punteggio forte, fermati.` };
+        if (total === 18) {
+          if (d >= 3 && d <= 6) return dbl(`18 morbido contro un ${d} debole del banco: Raddoppia.`);
+          if (d <= 8) return { move: "stand", reason: `18 morbido contro ${d}: stare è la scelta migliore.` };
+          return { move: "hit", reason: `18 morbido contro un ${d} forte: prendi carta, l'Asso ti protegge dallo sballo.` };
+        }
+        if (total === 17 && d >= 3 && d <= 6) return dbl(`17 morbido contro ${d}: Raddoppia, il banco rischia di sballare.`);
+        if (total >= 15 && d >= 4 && d <= 6) return dbl(`${total} morbido contro ${d}: Raddoppia.`);
+        if (total >= 13 && d >= 5 && d <= 6) return dbl(`${total} morbido contro ${d}: Raddoppia.`);
+        return { move: "hit", reason: `Con ${total} morbido non puoi sballare: chiedi carta.` };
+      }
+      if (total >= 17) return { move: "stand", reason: `Hai ${total}: il rischio di sballare è troppo alto, stai.` };
+      if (total >= 13) {
+        return weak
+          ? { move: "stand", reason: `Il banco mostra ${d}: probabilità di sballo alta. Stai e lascia rischiare lui.` }
+          : { move: "hit", reason: `Il banco mostra ${d} (forte): con ${total} conviene chiedere carta.` };
+      }
+      if (total === 12) {
+        return d >= 4 && d <= 6
+          ? { move: "stand", reason: `12 contro ${d}: stai, il banco è in difficoltà.` }
+          : { move: "hit", reason: `12 contro ${d}: chiedi carta.` };
+      }
+      if (total === 11) return dbl("11 è il punteggio ideale per Raddoppia!");
+      if (total === 10 && d <= 9) return dbl(`10 contro ${d}: Raddoppia.`);
+      if (total === 9 && d >= 3 && d <= 6) return dbl(`9 contro ${d}: Raddoppia.`);
+      return { move: "hit", reason: `Con ${total} non puoi sballare: chiedi carta.` };
+    }
+
+    const VP_ORDER = ["royal", "sf", "quads", "full", "flush", "straight", "trips", "twopair", "jacks"];
+    const VP_LABEL = {
+      royal: "Scala reale",
+      sf: "Scala colore",
+      quads: "Poker",
+      full: "Full",
+      flush: "Colore",
+      straight: "Scala",
+      trips: "Tris",
+      twopair: "Doppia coppia",
+      jacks: "Coppia di J o più",
+    };
+
+    function vpClassify(cards) {
+      const v = eval5(cards);
+      switch (v.category) {
+        case 8:
+          return v.name === HAND_NAMES[9] ? "royal" : "sf";
+        case 7:
+          return "quads";
+        case 6:
+          return "full";
+        case 5:
+          return "flush";
+        case 4:
+          return "straight";
+        case 3:
+          return "trips";
+        case 2:
+          return "twopair";
+        case 1: {
+          const counts = new Map();
+          for (const c of cards) counts.set(c.rank, (counts.get(c.rank) ?? 0) + 1);
+          const pairRank = [...counts.entries()].find((e) => e[1] === 2)[0];
+          return pairRank >= 11 ? "jacks" : null;
+        }
+        default:
+          return null;
+      }
+    }
+
+    function vpMultiplier(table, key, coins) {
+      if (key === "royal" && coins === 5) return 800;
+      return table[key];
+    }
+
+    function vpBestHold(hand, table, samples = 160) {
+      const deck = remainingDeck(hand);
+      let bestEv = -1;
+      let bestMask = 0;
+      for (let mask = 0; mask < 32; mask++) {
+        const kept = hand.filter((_, i) => mask & (1 << i));
+        const need = 5 - kept.length;
+        const n = need === 0 ? 1 : samples;
+        let sum = 0;
+        for (let s = 0; s < n; s++) {
+          for (let i = 0; i < need; i++) {
+            const j = i + Math.floor(Math.random() * (deck.length - i));
+            [deck[i], deck[j]] = [deck[j], deck[i]];
+          }
+          const k = vpClassify(kept.concat(deck.slice(0, need)));
+          if (k) sum += k === "royal" ? 800 : table[k];
+        }
+        const ev = sum / n;
+        if (ev > bestEv + 1e-9) {
+          bestEv = ev;
+          bestMask = mask;
+        }
+      }
+      return hand.map((_, i) => Boolean(bestMask & (1 << i)));
+    }
+
+    // =========================================================================
+    // INTERFACCIA UTENTE
+    // =========================================================================
+    function renderCardEl(card, extraClass = "") {
+      const el = document.createElement("div");
+      el.className = `playing-card ${isRed(card) ? "red" : ""} ${extraClass}`.trim();
+      const sym = SUIT_SYMBOL[card.suit];
+      const lbl = rankLabel(card.rank);
+      el.innerHTML = `
+        <span class="top">${lbl}${sym}</span>
+        <span class="center">${sym}</span>
+        <span class="bot">${lbl}</span>
+      `;
+      return el;
+    }
+
+    // Navigazione schede
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    // 1. Valutatore mani
+    const pkRank = document.getElementById("pk-rank");
+    const pkSuit = document.getElementById("pk-suit");
+    for (let r = 14; r >= 2; r--) {
+      const opt = document.createElement("option");
+      opt.value = r;
+      opt.textContent = rankLabel(r);
+      pkRank.appendChild(opt);
+    }
+    for (const s of SUITS) {
+      const opt = document.createElement("option");
+      opt.value = s;
+      opt.textContent = `${SUIT_SYMBOL[s]} ${SUIT_NAME_IT[s]}`;
+      pkSuit.appendChild(opt);
+    }
+
+    document.getElementById("pk-ranks-table").innerHTML = [...HAND_NAMES]
+      .reverse()
+      .map((name, idx) => `<tr><td>${idx + 1}</td><td>${name}</td><td>${idx === 0 ? "10-J-Q-K-A stesso seme" : ""}</td></tr>`)
+      .join("");
+
+    let pkHand = [
+      { rank: 14, suit: "H" },
+      { rank: 14, suit: "S" },
+      { rank: 11, suit: "D" },
+      { rank: 9, suit: "C" },
+      { rank: 2, suit: "H" },
+    ];
+
+    function renderPoker() {
+      const row = document.getElementById("pk-cards");
+      row.innerHTML = "";
+      pkHand.forEach((c, i) => {
+        const el = renderCardEl(c);
+        el.title = "Clicca per rimuovere";
+        el.style.cursor = "pointer";
+        el.addEventListener("click", () => {
+          pkHand.splice(i, 1);
+          renderPoker();
+        });
+        row.appendChild(el);
+      });
+      const res = document.getElementById("pk-result");
+      if (pkHand.length < 5) {
+        res.innerHTML = `<strong>Inserisci almeno 5 carte</strong> (attuali: ${pkHand.length}/7).`;
+        return;
+      }
+      const ev = evaluate(pkHand);
+      res.innerHTML = `<strong>${ev.name}</strong> · Categoria: ${ev.category} · Punteggio: <code>${ev.score}</code>`;
+    }
+
+    document.getElementById("pk-add").addEventListener("click", () => {
+      if (pkHand.length >= 7) return;
+      const cand = { rank: Number(pkRank.value), suit: pkSuit.value };
+      if (pkHand.some((c) => sameCard(c, cand))) return;
+      pkHand.push(cand);
+      renderPoker();
+    });
+
+    document.getElementById("pk-random").addEventListener("click", () => {
+      pkHand = shuffle(newDeck()).slice(0, 7);
+      renderPoker();
+    });
+
+    document.getElementById("pk-royal").addEventListener("click", () => {
+      pkHand = [14, 13, 12, 11, 10].map((rank) => ({ rank, suit: "S" }));
+      renderPoker();
+    });
+
+    document.getElementById("pk-clear").addEventListener("click", () => {
+      pkHand = [];
+      renderPoker();
+    });
+
+    renderPoker();
+
+    // 2. Equity Hold'em
+    let eqDeck = shuffle(newDeck());
+    let eqHole = [];
+    let eqBoard = [];
+
+    function dealEquity() {
+      eqDeck = shuffle(newDeck());
+      eqHole = [eqDeck.pop(), eqDeck.pop()];
+      eqBoard = [];
+      renderEquity();
+    }
+
+    function renderEquity() {
+      const hEl = document.getElementById("eq-hole");
+      const bEl = document.getElementById("eq-board");
+      hEl.innerHTML = "";
+      bEl.innerHTML = "";
+      eqHole.forEach((c) => hEl.appendChild(renderCardEl(c)));
+      eqBoard.forEach((c) => bEl.appendChild(renderCardEl(c)));
+      document.getElementById("eq-result").innerHTML =
+        `Mano: <strong>${eqHole.map(cardLabel).join(" ")}</strong> · Board: <strong>${eqBoard.length ? eqBoard.map(cardLabel).join(" ") : "Preflop"}</strong>`;
+    }
+
+    document.getElementById("eq-deal").addEventListener("click", dealEquity);
+    document.getElementById("eq-flop").addEventListener("click", () => {
+      if (eqBoard.length === 0) {
+        eqBoard = [eqDeck.pop(), eqDeck.pop(), eqDeck.pop()];
+        renderEquity();
+      }
+    });
+    document.getElementById("eq-turn").addEventListener("click", () => {
+      if (eqBoard.length === 3) {
+        eqBoard.push(eqDeck.pop());
+        renderEquity();
+      }
+    });
+    document.getElementById("eq-river").addEventListener("click", () => {
+      if (eqBoard.length === 4) {
+        eqBoard.push(eqDeck.pop());
+        renderEquity();
+      }
+    });
+    document.getElementById("eq-run").addEventListener("click", () => {
+      const opp = Math.max(1, Math.min(8, Number(document.getElementById("eq-opp").value) || 1));
+      const iters = Math.max(50, Math.min(5000, Number(document.getElementById("eq-iters").value) || 400));
+      const eq = equity(eqHole, eqBoard, opp, iters);
+      const pct = (eq * 100).toFixed(1);
+      document.getElementById("eq-result").innerHTML =
+        `Equity stimata: <strong>${pct}%</strong> contro ${opp} avversari${opp > 1 ? "" : "o"} (${iters} iterazioni)`;
+    });
+
+    dealEquity();
+
+    // 3. Blackjack Advisor
+    let bjDeck = [];
+    let bjPlayer = [];
+    let bjDealer = [];
+    let bjOver = false;
+
+    function startBj() {
+      bjDeck = shuffle(newDeck(6));
+      bjPlayer = [bjDeck.pop(), bjDeck.pop()];
+      bjDealer = [bjDeck.pop()];
+      bjOver = false;
+      renderBj();
+    }
+
+    function finishDealerBj() {
+      while (bjValue(bjDealer).total < 17) {
+        bjDealer.push(bjDeck.pop());
+      }
+      bjOver = true;
+    }
+
+    function renderBj() {
+      const pEl = document.getElementById("bj-player");
+      const dEl = document.getElementById("bj-dealer");
+      pEl.innerHTML = "";
+      dEl.innerHTML = "";
+      bjPlayer.forEach((c) => pEl.appendChild(renderCardEl(c)));
+      bjDealer.forEach((c) => dEl.appendChild(renderCardEl(c)));
+
+      const pv = bjValue(bjPlayer);
+      const dv = bjValue(bjDealer);
+      const canDbl = document.getElementById("bj-candbl").checked && bjPlayer.length === 2 && !bjOver;
+      const adv = bjAdvice(bjPlayer, bjDealer[0], canDbl);
+      const moveMap = { hit: "CHIEDI CARTA (HIT)", stand: "STAI (STAND)", double: "RADDOPPIA (DOUBLE)" };
+
+      document.getElementById("bj-advice-box").innerHTML =
+        `<strong>Consiglio: ${moveMap[adv.move]}</strong><br /><span class="muted">${adv.reason}</span>`;
+
+      const statusEl = document.getElementById("bj-status");
+      if (pv.total > 21) {
+        bjOver = true;
+        statusEl.innerHTML = `<span class="pill-bad">Sballato (${pv.total})!</span> Il banco vince la mano.`;
+      } else if (isBlackjack(bjPlayer)) {
+        bjOver = true;
+        statusEl.innerHTML = `<span class="pill-ok">Blackjack naturale (21)!</span>`;
+      } else if (bjOver) {
+        let outcome = "Pareggio (Push).";
+        if (dv.total > 21 || pv.total > dv.total) outcome = `<span class="pill-ok">Hai vinto!</span> (${pv.total} vs ${dv.total})`;
+        else if (pv.total < dv.total) outcome = `<span class="pill-bad">Banco vince.</span> (${pv.total} vs ${dv.total})`;
+        statusEl.innerHTML = outcome;
+      } else {
+        statusEl.textContent = `Tu: ${pv.total}${pv.soft ? " (morbido)" : ""} · Banco visibile: ${dv.total}`;
+      }
+
+      document.getElementById("bj-result").innerHTML =
+        `Punteggio giocatore: <strong>${pv.total}${pv.soft ? " soft" : ""}</strong>`;
+
+      document.getElementById("bj-hit").disabled = bjOver;
+      document.getElementById("bj-stand").disabled = bjOver;
+      document.getElementById("bj-double").disabled = bjOver || !canDbl;
+    }
+
+    document.getElementById("bj-new").addEventListener("click", startBj);
+    document.getElementById("bj-hit").addEventListener("click", () => {
+      if (bjOver) return;
+      bjPlayer.push(bjDeck.pop());
+      if (bjValue(bjPlayer).total >= 21) finishDealerBj();
+      renderBj();
+    });
+    document.getElementById("bj-stand").addEventListener("click", () => {
+      if (bjOver) return;
+      finishDealerBj();
+      renderBj();
+    });
+    document.getElementById("bj-double").addEventListener("click", () => {
+      if (bjOver) return;
+      bjPlayer.push(bjDeck.pop());
+      finishDealerBj();
+      renderBj();
+    });
+    document.getElementById("bj-candbl").addEventListener("change", renderBj);
+
+    startBj();
+
+    // 4. Video Poker Jacks or Better
+    const VP_TABLE = {
+      royal: 250,
+      sf: 50,
+      quads: 25,
+      full: 9,
+      flush: 6,
+      straight: 4,
+      trips: 3,
+      twopair: 2,
+      jacks: 1,
+    };
+
+    let vpDeck = [];
+    let vpHand = [];
+    let vpHolds = [false, false, false, false, false];
+    let vpDrawn = false;
+
+    function renderPaytable() {
+      const coins = Number(document.getElementById("vp-coins").value);
+      document.getElementById("vp-paytable").innerHTML = VP_ORDER.map((k) => {
+        const mult = vpMultiplier(VP_TABLE, k, coins);
+        return `<tr><td>${VP_LABEL[k]}</td><td>${VP_TABLE[k]}x</td><td><strong>${mult}x</strong></td></tr>`;
+      }).join("");
+    }
+
+    function dealVp() {
+      vpDeck = shuffle(newDeck());
+      vpHand = [vpDeck.pop(), vpDeck.pop(), vpDeck.pop(), vpDeck.pop(), vpDeck.pop()];
+      vpHolds = [false, false, false, false, false];
+      vpDrawn = false;
+      renderVp();
+    }
+
+    function renderVp() {
+      renderPaytable();
+      const row = document.getElementById("vp-hand");
+      row.innerHTML = "";
+      const suggested = !vpDrawn ? vpBestHold(vpHand, VP_TABLE, 140) : vpHolds;
+
+      vpHand.forEach((c, i) => {
+        const slot = document.createElement("div");
+        slot.className = "vp-slot";
+        const cardEl = renderCardEl(c, vpHolds[i] ? "hold" : "");
+        cardEl.style.cursor = vpDrawn ? "default" : "pointer";
+        if (!vpDrawn) {
+          cardEl.addEventListener("click", () => {
+            vpHolds[i] = !vpHolds[i];
+            renderVp();
+          });
+        }
+        const tag = document.createElement("span");
+        tag.className = "hold-tag";
+        tag.textContent = vpHolds[i] ? "HOLD" : suggested[i] && !vpDrawn ? "EV: HOLD" : "";
+        slot.appendChild(cardEl);
+        slot.appendChild(tag);
+        row.appendChild(slot);
+      });
+
+      const coins = Number(document.getElementById("vp-coins").value);
+      const key = vpClassify(vpHand);
+      const res = document.getElementById("vp-result");
+      if (!key) {
+        res.innerHTML = `Combinazione attuale: <strong>Nessun punto pagante</strong>${vpDrawn ? " — mano conclusa." : " — scegli le carte da tenere."}`;
+      } else {
+        const mult = vpMultiplier(VP_TABLE, key, coins);
+        res.innerHTML = `Combinazione: <strong>${VP_LABEL[key]}</strong> · Vincita: <strong>${mult * coins} monete</strong> (${mult}x × ${coins})`;
+      }
+      document.getElementById("vp-draw").disabled = vpDrawn;
+      document.getElementById("vp-best").disabled = vpDrawn;
+    }
+
+    document.getElementById("vp-coins").addEventListener("change", renderVp);
+    document.getElementById("vp-deal").addEventListener("click", dealVp);
+    document.getElementById("vp-best").addEventListener("click", () => {
+      if (vpDrawn) return;
+      vpHolds = vpBestHold(vpHand, VP_TABLE, 180);
+      renderVp();
+    });
+    document.getElementById("vp-draw").addEventListener("click", () => {
+      if (vpDrawn) return;
+      for (let i = 0; i < 5; i++) {
+        if (!vpHolds[i]) vpHand[i] = vpDeck.pop();
+      }
+      vpDrawn = true;
+      renderVp();
+    });
+
+    dealVp();
+
+    // 5. Console & Sorgente
+    const moduleSnippet = document.querySelector("script").textContent.split("// INTERFACCIA UTENTE")[0].trim();
+    document.getElementById("source-view").textContent = moduleSnippet;
+
+    document.getElementById("eval-run").addEventListener("click", () => {
+      const out = document.getElementById("eval-output");
+      try {
+        const code = document.getElementById("eval-input").value;
+        const val = Function(`"use strict"; return (${code});`)();
+        out.textContent = typeof val === "string" ? val : JSON.stringify(val, null, 2);
+      } catch (err) {
+        out.textContent = "Errore: " + err.message;
+      }
+    });
+
+    document.getElementById("run-tests").addEventListener("click", () => {
+      const checks = [
+        ["Scala reale", evaluate([14, 13, 12, 11, 10].map((r) => ({ rank: r, suit: "H" }))).name === "Scala reale"],
+        ["Scala wheel 5-high", evaluate([14, 2, 3, 4, 5].map((r, i) => ({ rank: r, suit: SUITS[i % 4] }))).name === "Scala"],
+        ["Blackjack 21", isBlackjack([{ rank: 14, suit: "S" }, { rank: 13, suit: "H" }]) === true],
+        ["A+6 soft 17", bjValue([{ rank: 14, suit: "S" }, { rank: 6, suit: "D" }]).soft === true],
+        ["Royal 5 monete 800x", vpMultiplier(VP_TABLE, "royal", 5) === 800],
+      ];
+      document.getElementById("eval-output").textContent = checks
+        .map(([label, ok]) => `${ok ? "[OK]" : "[FAIL]"} ${label}`)
+        .join("\n");
+    });
+
+    document.getElementById("copy-mod").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(moduleSnippet);
+        document.getElementById("eval-output").textContent = "Modulo JS copiato negli appunti.";
+      } catch {
+        document.getElementById("eval-output").textContent = "Impossibile accedere agli appunti automaticamente.";
+      }
+    });
+  </script>
+</body>
+</html>
+# Suite Carte: Poker, Equity, Blackjack & Video Poker
+
+Applicazione web singola in **HTML, CSS e JavaScript puro** in italiano, pronta per essere pubblicata su **GitHub Pages** senza bisogno di build o dipendenze esterne.
+
+## Funzionalità incluse
+- **Valutatore Mani (5–7 carte)**: valuta la miglior combinazione poker (`evaluate`) con supporto a scala wheel (`A-2-3-4-5`) e scala reale.
+- **Calcolatore Equity Texas Hold'em**: simulazione Monte Carlo (`equity`) contro 1–8 avversari su preflop, flop, turn e river.
+- **Blackjack Advisor & Simulatore**: calcolo punteggi hard/soft (`bjValue`), rilevamento blackjack (`isBlackjack`) e suggerimenti di strategia (`bjAdvice`).
+- **Video Poker Jacks or Better**: classificazione mani (`vpClassify`), moltiplicatori (`vpMultiplier` con bonus `800x` a 5 monete per la scala reale) e suggerimento di mantenimento carte (`vpBestHold`).
+- **Console & Test**: esecuzione rapida di espressioni e test integrati.
+
+## Pubblicazione su GitHub Pages
+1. Carica `index.html` e `README.md` sul tuo repository GitHub.
+2. Vai su **Settings → Pages**.
+3. Seleziona il branch principale (es. `main`) e la cartella `/ (root)`, quindi salva.
