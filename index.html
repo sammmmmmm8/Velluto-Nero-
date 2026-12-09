@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Velluto Nero — Blackjack & Poker</title>
+<style>
+:root {
+--bg-main: #0b120f;
+--bg-panel: #101a16;
+--bg-card: #15231d;
+--gold: #e5a93c;
+--gold-soft: rgba(229, 169, 60, 0.16);
+--text: #f5f7f6;
+--muted: #a1b0a9;
+--green: #2eb872;
+--red: #e05a5a;
+--border: rgba(229, 169, 60, 0.25);
+}
+
+* { box-sizing: border-box; }
+
+body {
+margin: 0;
+font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+background: radial-gradient(circle at top, #15261f 0%, var(--bg-main) 65%);
+color: var(--text);
+min-height: 100vh;
+}
+
+header {
+display: flex;
+flex-wrap: wrap;
+justify-content: space-between;
+align-items: center;
+gap: 12px;
+padding: 18px 24px;
+border-bottom: 1px solid var(--border);
+background: rgba(11, 18, 15, 0.85);
+}
+
+.brand h1 {
+margin: 0;
+font-size: 1.4rem;
+color: var(--gold);
+letter-spacing: 0.04em;
+}
+
+.brand p {
+margin: 2px 0 0;
+font-size: 0.85rem;
+color: var(--muted);
+}
+
+.bankroll-box {
+display: flex;
+align-items: center;
+gap: 12px;
+background: var(--bg-panel);
+border: 1px solid var(--border);
+padding: 10px 16px;
+border-radius: 10px;
+}
+
+.bankroll-val {
+font-weight: 700;
+color: var(--gold);
+font-size: 1.1rem;
+}
+
+main {
+max-width: 960px;
+margin: 24px auto;
+padding: 0 18px 40px;
+}
+
+.tabs {
+display: flex;
+gap: 10px;
+margin-bottom: 20px;
+}
+
+.tab-btn {
+padding: 10px 18px;
+border-radius: 8px;
+border: 1px solid var(--border);
+background: var(--bg-panel);
+color: var(--text);
+cursor: pointer;
+font-weight: 600;
+}
+
+.tab-btn.active {
+background: var(--gold);
+color: #0b120f;
+border-color: var(--gold);
+}
+
+.panel {
+display: none;
+background: var(--bg-panel);
+border: 1px solid var(--border);
+border-radius: 14px;
+padding: 22px;
+}
+
+.panel.active { display: block; }
+
+.row-controls {
+display: flex;
+flex-wrap: wrap;
+gap: 10px;
+align-items: center;
+margin-bottom: 18px;
+}
+
+input[type="number"] {
+width: 110px;
+padding: 9px 12px;
+border-radius: 8px;
+border: 1px solid var(--border);
+background: var(--bg-card);
+color: var(--text);
+font-size: 1rem;
+}
+
+button {
+padding: 9px 16px;
+border-radius: 8px;
+border: 1px solid var(--border);
+background: var(--bg-card);
+color: var(--text);
+cursor: pointer;
+font-weight: 600;
+}
+
+button.primary {
+background: var(--gold);
+color: #0b120f;
+border-color: var(--gold);
+}
+
+button:disabled {
+opacity: 0.45;
+cursor: not-allowed;
+}
+
+.cards-area {
+display: flex;
+flex-wrap: wrap;
+gap: 10px;
+margin: 12px 0 18px;
+min-height: 92px;
+}
+
+.card {
+width: 66px;
+height: 92px;
+border-radius: 8px;
+background: #f8f9fa;
+color: #141816;
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+padding: 7px;
+font-weight: 700;
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+user-select: none;
+}
+
+.card.red { color: #c92a2a; }
+
+.card.back {
+background: linear-gradient(135deg, #274437, #13221b);
+border: 2px solid var(--gold);
+color: var(--gold);
+align-items: center;
+justify-content: center;
+font-size: 1.2rem;
+}
+
+.poker-card-wrap {
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 6px;
+}
+
+.hold-badge {
+font-size: 0.75rem;
+padding: 2px 8px;
+border-radius: 999px;
+background: var(--bg-card);
+border: 1px solid var(--border);
+color: var(--muted);
+}
+
+.hold-badge.held {
+background: var(--gold-soft);
+color: var(--gold);
+border-color: var(--gold);
+}
+
+.status {
+padding: 12px 14px;
+border-radius: 8px;
+background: var(--bg-card);
+border-left: 4px solid var(--gold);
+margin-top: 10px;
+font-size: 0.95rem;
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<h1>Velluto Nero</h1>
+<p>Blackjack &amp; 5-Card Poker — Edizione Web</p>
+</div>
+<div class="bankroll-box">
+<span>Fiches:</span>
+<span id="bankroll" class="bankroll-val">1000</span>
+<button type="button" onclick="resetBankroll()">Ricarica 1000</button>
+</div>
+</header>
+
+<main>
+<div class="tabs">
+<button type="button" class="tab-btn active" onclick="switchTab('bj', this)">Blackjack</button>
+<button type="button" class="tab-btn" onclick="switchTab('poker', this)">Poker (5 Carte)</button>
+</div>
+
+<section id="bj" class="panel active">
+<h2>Blackjack</h2>
+<div class="row-controls">
+<label for="bj-bet">Puntata:</label>
+<input id="bj-bet" type="number" min="10" step="10" value="50" />
+<button id="bj-deal" type="button" class="primary" onclick="bjDeal()">Distribuisci</button>
+<button id="bj-hit" type="button" onclick="bjHit()" disabled>Pesca</button>
+<button id="bj-stand" type="button" onclick="bjStand()" disabled>Stai</button>
+<button id="bj-double" type="button" onclick="bjDouble()" disabled>Raddoppia</button>
+</div>
+
+<div>Banco (<span id="bj-dealer-score">?</span>)</div>
+<div id="bj-dealer-cards" class="cards-area"></div>
+
+<div>Tu (<span id="bj-player-score">0</span>)</div>
+<div id="bj-player-cards" class="cards-area"></div>
+
+<div id="bj-status" class="status">Imposta la puntata e clicca su <strong>Distribuisci</strong>.</div>
+</section>
+
+<section id="poker" class="panel">
+<h2>5-Card Draw Poker</h2>
+<div class="row-controls">
+<label for="pk-bet">Puntata:</label>
+<input id="pk-bet" type="number" min="10" step="10" value="50" />
+<button id="pk-deal" type="button" class="primary" onclick="pkDeal()">Nuova Mano</button>
+<button id="pk-draw" type="button" onclick="pkDraw()" disabled>Cambia Carte Selezionate</button>
+</div>
+<p style="color: var(--muted); margin-top: 0;">Clicca su una carta per tenerla (<strong>TIENI</strong>) prima del cambio.</p>
+<div id="pk-cards" class="cards-area"></div>
+<div id="pk-status" class="status">Avvia una mano per ricevere 5 carte.</div>
+</section>
+</main>
+
+<script>
+const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+const SUITS = [
+{ sym: "♠", name: "S", red: false },
+{ sym: "♣", name: "C", red: false },
+{ sym: "♥", name: "H", red: true },
+{ sym: "♦", name: "D", red: true }
+];
+
+let bankroll = 1000;
+let deck = [];
+
+// Stato Blackjack
+let bjBet = 0;
+let bjPlayer = [];
+let bjDealer = [];
+let bjHideDealer = true;
+
+// Stato Poker
+let pkBet = 0;
+let pkHand = [];
+let pkHeld = [false, false, false, false, false];
+let pkCanDraw = false;
+
+function updateBankroll() {
+document.getElementById("bankroll").textContent = bankroll;
+}
+
+function resetBankroll() {
+bankroll = 1000;
+updateBankroll();
+}
+
+function switchTab(id, btn) {
+document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+btn.classList.add("active");
+}
+
+function createDeck() {
+const d = [];
+for (const s of SUITS) {
+for (let i = 0; i < RANKS.length; i++) {
+d.push({ rank: RANKS[i], valueIndex: i + 2, suit: s.sym, red: s.red });
+}
+}
+for (let i = d.length - 1; i > 0; i--) {
+const j = Math.floor(Math.random() * (i + 1));
+[d[i], d[j]] = [d[j], d[i]];
+}
+return d;
+}
+
+function drawCard() {
+if (deck.length === 0) deck = createDeck();
+return deck.pop();
+}
+
+function renderCardEl(card, hidden = false) {
+const el = document.createElement("div");
+if (hidden) {
+el.className = "card back";
+el.textContent = "VN";
+return el;
+}
+el.className = "card" + (card.red ? " red" : "");
+el.innerHTML = `<span>${card.rank}${card.suit}</span><span style="align-self:flex-end">${card.suit}</span>`;
+return el;
+}
+
+// --- BLACKJACK ---
+function bjScore(hand) {
+let total = 0;
+let aces = 0;
+for (const c of hand) {
+if (c.rank === "A") {
+total += 11;
+aces++;
+} else if (["K", "Q", "J", "10"].includes(c.rank)) {
+total += 10;
+} else {
+total += Number(c.rank);
+}
+}
+while (total > 21 && aces > 0) {
+total -= 10;
+aces--;
+}
+return total;
+}
+
+function renderBj() {
+const dBox = document.getElementById("bj-dealer-cards");
+const pBox = document.getElementById("bj-player-cards");
+dBox.innerHTML = "";
+pBox.innerHTML = "";
+
+bjDealer.forEach((c, idx) => {
+dBox.appendChild(renderCardEl(c, bjHideDealer && idx === 1));
+});
+bjPlayer.forEach(c => pBox.appendChild(renderCardEl(c, false)));
+
+document.getElementById("bj-player-score").textContent = bjScore(bjPlayer);
+document.getElementById("bj-dealer-score").textContent = bjHideDealer ? "?" : bjScore(bjDealer);
+}
+
+function setBjButtons(active) {
+document.getElementById("bj-deal").disabled = active;
+document.getElementById("bj-hit").disabled = !active;
+document.getElementById("bj-stand").disabled = !active;
+document.getElementById("bj-double").disabled = !active || bankroll < bjBet;
+}
+
+function bjDeal() {
+const bet = Number(document.getElementById("bj-bet").value);
+if (!bet || bet < 10 || bet > bankroll) {
+document.getElementById("bj-status").textContent = "Inserisci una puntata valida nei limiti delle tue fiches.";
+return;
+}
+bjBet = bet;
+bankroll -= bjBet;
+updateBankroll();
+deck = createDeck();
+bjPlayer = [drawCard(), drawCard()];
+bjDealer = [drawCard(), drawCard()];
+bjHideDealer = true;
+setBjButtons(true);
+renderBj();
+
+if (bjScore(bjPlayer) === 21) {
+bjStand();
+} else {
+document.getElementById("bj-status").textContent = "Tocca a te: Pesca, Stai o Raddoppia.";
+}
+}
+
+function bjHit() {
+bjPlayer.push(drawCard());
+document.getElementById("bj-double").disabled = true;
+renderBj();
+if (bjScore(bjPlayer) > 21) {
+bjHideDealer = false;
+renderBj();
+setBjButtons(false);
+document.getElementById("bj-status").textContent = `Hai sballato (${bjScore(bjPlayer)}). Persi ${bjBet} fiches.`;
+}
+}
+
+function bjDouble() {
+if (bankroll < bjBet) return;
+bankroll -= bjBet;
+bjBet *= 2;
+updateBankroll();
+bjPlayer.push(drawCard());
+renderBj();
+if (bjScore(bjPlayer) > 21) {
+bjHideDealer = false;
+renderBj();
+setBjButtons(false);
+document.getElementById("bj-status").textContent = `Hai sballato dopo il raddoppio (${bjScore(bjPlayer)}). Persi ${bjBet} fiches.`;
+return;
+}
+bjStand();
+}
+
+function bjStand() {
+bjHideDealer = false;
+while (bjScore(bjDealer) < 17) {
+bjDealer.push(drawCard());
+}
+renderBj();
+setBjButtons(false);
+
+const p = bjScore(bjPlayer);
+const d = bjScore(bjDealer);
+let msg = "";
+if (d > 21 || p > d) {
+const win = bjBet * 2;
+bankroll += win;
+msg = `Hai vinto! (${p} contro ${d}) — Ricevi ${win} fiches.`;
+} else if (p === d) {
+bankroll += bjBet;
+msg = `Pareggio (${p} a ${d}). Puntata restituita.`;
+} else {
+msg = `Vince il banco (${d} contro ${p}). Persi ${bjBet} fiches.`;
+}
+updateBankroll();
+document.getElementById("bj-status").textContent = msg;
+}
+
+// --- POKER 5 CARTE ---
+function evaluatePoker(hand) {
+const counts = {};
+const suits = {};
+const vals = hand.map(c => c.valueIndex).sort((a, b) => a - b);
+
+for (const c of hand) {
+counts[c.valueIndex] = (counts[c.valueIndex] || 0) + 1;
+suits[c.suit] = (suits[c.suit] || 0) + 1;
+}
+
+const freq = Object.values(counts).sort((a, b) => b - a);
+const isFlush = Object.values(suits).some(n => n === 5);
+
+let isStraight = false;
+const uniqueVals = [...new Set(vals)];
+if (uniqueVals.length === 5) {
+if (uniqueVals[4] - uniqueVals[0] === 4) isStraight = true;
+if (JSON.stringify(uniqueVals) === JSON.stringify([2, 3, 4, 5, 14])) isStraight = true;
+}
+
+if (isFlush && isStraight && uniqueVals.includes(14) && uniqueVals.includes(10)) {
+return { name: "Scala Reale", mult: 100 };
+}
+if (isFlush && isStraight) return { name: "Scala Colore", mult: 40 };
+if (freq[0] === 4) return { name: "Poker", mult: 20 };
+if (freq[0] === 3 && freq[1] === 2) return { name: "Full", mult: 8 };
+if (isFlush) return { name: "Colore", mult: 5 };
+if (isStraight) return { name: "Scala", mult: 4 };
+if (freq[0] === 3) return { name: "Tris", mult: 3 };
+if (freq[0] === 2 && freq[1] === 2) return { name: "Doppia Coppia", mult: 2 };
+if (freq[0] === 2) {
+const pairVal = Number(Object.keys(counts).find(k => counts[k] === 2));
+if (pairVal >= 11) return { name: "Coppia Alta (J+)", mult: 1 };
+return { name: "Coppia Bassa", mult: 0 };
+}
+return { name: "Carta Alta", mult: 0 };
+}
+
+function renderPoker() {
+const box = document.getElementById("pk-cards");
+box.innerHTML = "";
+pkHand.forEach((card, i) => {
+const wrap = document.createElement("div");
+wrap.className = "poker-card-wrap";
+const cardEl = renderCardEl(card, false);
+if (pkCanDraw) {
+cardEl.style.cursor = "pointer";
+cardEl.onclick = () => {
+pkHeld[i] = !pkHeld[i];
+renderPoker();
+};
+}
+const badge = document.createElement("span");
+badge.className = "hold-badge" + (pkHeld[i] ? " held" : "");
+badge.textContent = pkHeld[i] ? "TIENI" : "CAMBIA";
+wrap.appendChild(cardEl);
+wrap.appendChild(badge);
+box.appendChild(wrap);
+});
+}
+
+function pkDeal() {
+const bet = Number(document.getElementById("pk-bet").value);
+if (!bet || bet < 10 || bet > bankroll) {
+document.getElementById("pk-status").textContent = "Inserisci una puntata valida nei limiti delle tue fiches.";
+return;
+}
+pkBet = bet;
+bankroll -= pkBet;
+updateBankroll();
+deck = createDeck();
+pkHand = [drawCard(), drawCard(), drawCard(), drawCard(), drawCard()];
+pkHeld = [false, false, false, false, false];
+pkCanDraw = true;
+document.getElementById("pk-deal").disabled = true;
+document.getElementById("pk-draw").disabled = false;
+renderPoker();
+document.getElementById("pk-status").textContent = "Seleziona le carte da tenere e clicca su Cambia Carte Selezionate.";
+}
+
+function pkDraw() {
+if (!pkCanDraw) return;
+for (let i = 0; i < 5; i++) {
+if (!pkHeld[i]) pkHand[i] = drawCard();
+}
+pkCanDraw = false;
+document.getElementById("pk-deal").disabled = false;
+document.getElementById("pk-draw").disabled = true;
+renderPoker();
+
+const res = evaluatePoker(pkHand);
+if (res.mult > 0) {
+const payout = pkBet * (res.mult + 1);
+bankroll += payout;
+updateBankroll();
+document.getElementById("pk-status").textContent = `${res.name}! Vinci ${payout} fiches totali.`;
+} else {
+document.getElementById("pk-status").textContent = `${res.name} — Nessuna vincita questa mano.`;
+}
+}
+</script>
+</body>
+</html>
